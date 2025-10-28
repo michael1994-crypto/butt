@@ -65,7 +65,7 @@ export default function ReportPage() {
     return {
       id: defectDocRef?.id, // Make sure to add the id
       ...defectData,
-      createdAtDate: defectData.createdAt.toDate(),
+      createdAtDate: defectData.createdAt ? defectData.createdAt.toDate() : new Date(),
     };
   }, [defectData, defectDocRef]);
 

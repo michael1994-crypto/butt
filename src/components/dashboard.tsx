@@ -52,7 +52,7 @@ export function Dashboard() {
         defects.map((d) => ({
           ...d,
           // Convert Firestore Timestamps to ISO strings for serialization
-          createdAt: d.createdAt.toDate().toISOString(),
+          createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : new Date().toISOString(),
         })),
         null,
         2
@@ -81,7 +81,7 @@ export function Dashboard() {
   const defectsWithDate =
     defects?.map((d) => ({
       ...d,
-      createdAtDate: d.createdAt.toDate(),
+      createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
     })) || [];
 
   if (isUserLoading || defectsLoading) {
