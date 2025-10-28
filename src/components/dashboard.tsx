@@ -7,12 +7,10 @@ import type { Defect } from '@/lib/types';
 import { initialDefects } from '@/lib/data';
 import { DefectList } from '@/components/defect-list';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
 
 export function Dashboard() {
   // In a real app, this data would likely be managed by a global state manager or fetched on the server.
   const [defects, setDefects] = useState<Defect[]>(initialDefects);
-  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleBackup = () => {
@@ -33,17 +31,10 @@ export function Dashboard() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast({
-        title: 'Backup Successful',
-        description: 'Your defects data has been downloaded.',
-      });
+      // Backup Successful
     } catch (error) {
       console.error('Backup failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Backup Failed',
-        description: 'Could not create a backup file.',
-      });
+      // Backup Failed
     }
   };
 
@@ -75,17 +66,10 @@ export function Dashboard() {
         initialDefects.push(...restoredDefects); // Push new items
         setDefects([...initialDefects]); // Update state to trigger re-render
         
-        toast({
-          title: 'Restore Successful',
-          description: `Successfully restored ${restoredDefects.length} defects.`,
-        });
+        // Restore Successful
       } catch (error) {
          console.error('Restore failed:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Restore Failed',
-          description: 'The selected file is not a valid backup.',
-        });
+        // Restore Failed
       } finally {
         // Reset file input to allow re-uploading the same file
         if(fileInputRef.current) {

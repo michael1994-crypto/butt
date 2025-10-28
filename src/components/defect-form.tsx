@@ -38,7 +38,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
 import { ImageUpload } from '@/components/image-upload';
 import { Badge } from '@/components/ui/badge';
 import { SeverityBadge } from './severity-badge';
@@ -113,7 +112,6 @@ export function DefectForm({
   onDelete,
 }: DefectFormProps) {
   const [isSummarizing, startTransition] = useTransition();
-  const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(
     defect?.image ?? null
   );
@@ -185,19 +183,11 @@ export function DefectForm({
     startTransition(async () => {
       const result = await getSummaryForDescription(description);
       if (result.error) {
-        toast({
-          variant: 'destructive',
-          title: 'Summarization Failed',
-          description: result.error,
-        });
+        // Summarization Failed
       } else if (result.summary) {
         setValue('description', result.summary, { shouldDirty: true });
         setSuggestedCategories(result.categories || []);
-        toast({
-          title: 'Description Summarized!',
-          description:
-            'The defect description has been updated with an AI summary.',
-        });
+        // Description Summarized!
       }
     });
   };
@@ -205,15 +195,9 @@ export function DefectForm({
   const processSubmit = (data: DefectFormData) => {
     onSave({ ...data, image: imagePreview || '', categories: suggestedCategories });
     if (!isAddingNew) {
-      toast({
-        title: `Defect Updated`,
-        description: `Defect "${data.title}" has been saved successfully.`,
-      });
+      // Defect Updated
     } else {
-      toast({
-        title: `Defect Created`,
-        description: `Defect "${data.title}" has been created successfully.`,
-      });
+      // Defect Created
     }
     reset(data); // prevent form from being dirty after save
   };
@@ -221,10 +205,7 @@ export function DefectForm({
   const handleDelete = () => {
     if (defect) {
       onDelete(defect.id);
-      toast({
-        title: 'Defect Deleted',
-        description: `Defect "${defect.title}" has been removed.`,
-      });
+      // Defect Deleted
     }
   };
 
