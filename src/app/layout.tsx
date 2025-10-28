@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Defect Reporter Pro',
+  title: 'Defect Plus',
   description:
     'Quickly upload images, document defects, and generate professional PDF reports.',
 };

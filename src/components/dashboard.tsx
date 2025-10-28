@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Bug, Plus, Upload, Download, Loader2 } from 'lucide-react';
+import { ClipboardList, Plus, Upload, Download, Loader2 } from 'lucide-react';
 import {
   useFirestore,
   useUser,
@@ -98,9 +98,9 @@ export function Dashboard() {
       <div className="flex h-dvh flex-col font-body text-foreground">
         <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-6 shadow-sm">
           <div className="flex items-center gap-3">
-            <Bug className="h-8 w-8 text-primary" />
+            <ClipboardList className="h-8 w-8 text-primary" />
             <h1 className="font-headline text-2xl font-bold">
-              <Link href="/">Defect Reporter Pro</Link>
+              <Link href="/">Defect Plus</Link>
             </h1>
           </div>
         </header>
@@ -140,8 +140,8 @@ export function Dashboard() {
       </div>
       <div className="hidden md:flex md:flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
          <div className="m-auto flex flex-col items-center justify-center text-center">
-            <Bug className="h-16 w-16 text-muted-foreground/50" />
-            <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Reporter Pro</h2>
+            <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
+            <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
             <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
         </div>
       </div>

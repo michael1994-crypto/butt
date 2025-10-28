@@ -44,10 +44,11 @@ export default function DefectPage() {
   const defect = useMemo(() => {
     if (!defectData) return null;
     return {
+      id: defectDocRef?.id, // Make sure to add the id
       ...defectData,
       createdAtDate: defectData.createdAt.toDate(),
     };
-  }, [defectData]);
+  }, [defectData, defectDocRef]);
 
   const handleSave = (
     defectData: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'>
@@ -68,14 +69,12 @@ export default function DefectPage() {
           : placeholder?.imageHint ?? 'construction tools',
       };
       addDocumentNonBlocking(collectionRef, newDefect).then((docRef) => {
-        if (docRef) {
-          router.push(`/defect/${docRef.id}`);
-        }
+        router.push('/');
       });
     } else if (defect) {
-      const docRef = doc(collectionRef, defect.id);
+      const docRef = doc(collectionRef, id);
       updateDocumentNonBlocking(docRef, defectData);
-      router.refresh();
+      router.push('/');
     }
   };
 
