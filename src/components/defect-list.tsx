@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import type { Defect } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -14,6 +15,49 @@ interface DefectListProps {
   selectedDefectId: string | null;
   onSelectDefect: (id: string) => void;
 }
+
+function DefectListItem({ defect, selectedDefectId, onSelectDefect }: { defect: Defect; selectedDefectId: string | null; onSelectDefect: (id: string) => void; }) {
+  const [formattedDate, setFormattedDate] = useState('');
+
+  useEffect(() => {
+    setFormattedDate(format(defect.createdAt, 'PPP'));
+  }, [defect.createdAt]);
+
+  return (
+    <Card
+      onClick={() => onSelectDefect(defect.id)}
+      className={cn(
+        'mb-4 cursor-pointer transition-all duration-200 hover:shadow-md',
+        selectedDefectId === defect.id
+          ? 'border-primary ring-2 ring-primary/50'
+          : 'border-border'
+      )}
+    >
+      <div className="flex items-start gap-4 p-4">
+          <Image
+            src={defect.image}
+            alt={defect.title}
+            width={100}
+            height={75}
+            className="rounded-md object-cover aspect-[4/3]"
+            data-ai-hint={defect.imageHint}
+          />
+        <div className="flex-1">
+          <CardTitle className="font-headline text-base leading-tight">
+            {defect.title}
+          </CardTitle>
+          <p className="text-xs text-muted-foreground mt-1 h-4">
+            {formattedDate}
+          </p>
+          <div className="mt-2">
+             <SeverityBadge severity={defect.severity} />
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 
 export function DefectList({
   defects,
@@ -38,38 +82,12 @@ export function DefectList({
             </div>
           ) : (
             defects.map((defect) => (
-              <Card
+              <DefectListItem
                 key={defect.id}
-                onClick={() => onSelectDefect(defect.id)}
-                className={cn(
-                  'mb-4 cursor-pointer transition-all duration-200 hover:shadow-md',
-                  selectedDefectId === defect.id
-                    ? 'border-primary ring-2 ring-primary/50'
-                    : 'border-border'
-                )}
-              >
-                <div className="flex items-start gap-4 p-4">
-                    <Image
-                      src={defect.image}
-                      alt={defect.title}
-                      width={100}
-                      height={75}
-                      className="rounded-md object-cover aspect-[4/3]"
-                      data-ai-hint={defect.imageHint}
-                    />
-                  <div className="flex-1">
-                    <CardTitle className="font-headline text-base leading-tight">
-                      {defect.title}
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {format(defect.createdAt, 'PPP')}
-                    </p>
-                    <div className="mt-2">
-                       <SeverityBadge severity={defect.severity} />
-                    </div>
-                  </div>
-                </div>
-              </Card>
+                defect={defect}
+                selectedDefectId={selectedDefectId}
+                onSelectDefect={onSelectDefect}
+              />
             ))
           )}
         </div>

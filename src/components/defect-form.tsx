@@ -90,6 +90,15 @@ export function DefectForm({
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>(
     defect?.categories ?? []
   );
+  const [formattedDate, setFormattedDate] = useState('');
+
+  useEffect(() => {
+    if (defect && !isAddingNew) {
+      setFormattedDate(format(defect.createdAt, 'PP'));
+    } else {
+      setFormattedDate('');
+    }
+  }, [defect, isAddingNew]);
 
   const {
     register,
@@ -179,42 +188,42 @@ export function DefectForm({
                 {isAddingNew ? 'Create New Defect' : 'Defect Details'}
               </CardTitle>
               {!isAddingNew && defect && (
-                <CardDescription className="mt-1">
+                <CardDescription className="mt-1 h-5">
                   ID: {defect.id} &middot; Reported on{' '}
-                  {format(defect.createdAt, 'PP')}
+                  {formattedDate}
                 </CardDescription>
               )}
             </div>
             {!isAddingNew && defect && (
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/report/${defect.id}`}>
-                    <FileText className="mr-2 h-4 w-4" /> View Report
-                  </Link>
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="icon">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This action cannot be undone. This will permanently
-                        delete the defect "{defect.title}".
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDelete}>
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+               <div className="flex items-center gap-2">
+                 <Button variant="outline" size="sm" asChild>
+                   <Link href={`/report/${defect.id}`}>
+                     <FileText className="mr-2 h-4 w-4" /> View Report
+                   </Link>
+                 </Button>
+                 <AlertDialog>
+                   <AlertDialogTrigger asChild>
+                     <Button variant="destructive" size="icon">
+                       <Trash2 className="h-4 w-4" />
+                     </Button>
+                   </AlertDialogTrigger>
+                   <AlertDialogContent>
+                     <AlertDialogHeader>
+                       <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                       <AlertDialogDescription>
+                         This action cannot be undone. This will permanently
+                         delete the defect "{defect.title}".
+                       </AlertDialogDescription>
+                     </AlertDialogHeader>
+                     <AlertDialogFooter>
+                       <AlertDialogCancel>Cancel</AlertDialogCancel>
+                       <AlertDialogAction onClick={handleDelete}>
+                         Delete
+                       </AlertDialogAction>
+                     </AlertDialogFooter>
+                   </AlertDialogContent>
+                 </AlertDialog>
+               </div>
             )}
           </div>
         </CardHeader>
