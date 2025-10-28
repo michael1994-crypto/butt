@@ -12,6 +12,7 @@ import {
   User,
   FileText,
   FileUp,
+  Trash2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -41,7 +42,17 @@ import { useToast } from '@/hooks/use-toast';
 import { ImageUpload } from '@/components/image-upload';
 import { Badge } from '@/components/ui/badge';
 import { SeverityBadge } from './severity-badge';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 const defectSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
@@ -61,6 +72,7 @@ interface DefectFormProps {
   onSave: (data: Omit<Defect, 'id' | 'createdAt' | 'imageHint'>) => void;
   onCancel: () => void;
   isAddingNew: boolean;
+  onDelete: (id: string) => void;
 }
 
 export function DefectForm({
@@ -68,6 +80,7 @@ export function DefectForm({
   onSave,
   onCancel,
   isAddingNew,
+  onDelete,
 }: DefectFormProps) {
   const [isSummarizing, startTransition] = useTransition();
   const { toast } = useToast();
@@ -85,7 +98,7 @@ export function DefectForm({
     setValue,
     getValues,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<DefectFormData>({
     resolver: zodResolver(defectSchema),
     defaultValues: {
@@ -101,7 +114,7 @@ export function DefectForm({
   });
 
   useEffect(() => {
-    reset({
+    const defaultValues = {
       title: defect?.title || '',
       description: defect?.description || '',
       location: defect?.location || '',
@@ -110,7 +123,8 @@ export function DefectForm({
       status: defect?.status || 'Open',
       image: defect?.image || '',
       categories: defect?.categories || [],
-    });
+    };
+    reset(defaultValues);
     setImagePreview(defect?.image ?? null);
     setSuggestedCategories(defect?.categories ?? []);
   }, [defect, reset]);
@@ -130,18 +144,29 @@ export function DefectForm({
         setSuggestedCategories(result.categories || []);
         toast({
           title: 'Description Summarized!',
-          description: 'The defect description has been updated with an AI summary.',
+          description:
+            'The defect description has been updated with an AI summary.',
         });
       }
     });
   };
 
   const processSubmit = (data: DefectFormData) => {
-    onSave({ ...data, image: imagePreview || '' });
+    onSave({ ...data, image: imagePreview || '', categories: suggestedCategories });
     toast({
       title: `Defect ${isAddingNew ? 'Created' : 'Updated'}`,
       description: `Defect "${data.title}" has been saved successfully.`,
     });
+  };
+
+  const handleDelete = () => {
+    if (defect) {
+      onDelete(defect.id);
+      toast({
+        title: 'Defect Deleted',
+        description: `Defect "${defect.title}" has been removed.`,
+      });
+    }
   };
 
   return (
@@ -161,11 +186,37 @@ export function DefectForm({
               )}
             </div>
             {!isAddingNew && defect && (
-              <Link href={`/report/${defect.id}`} passHref legacyBehavior>
-                <Button variant="outline" size="sm" asChild>
-                  <a><FileText className="mr-2 h-4 w-4" /> View Report</a>
-                </Button>
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link href={`/report/${defect.id}`} passHref legacyBehavior>
+                  <Button variant="outline" size="sm" asChild>
+                    <a>
+                      <FileText className="mr-2 h-4 w-4" /> View Report
+                    </a>
+                  </Button>
+                </Link>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="icon">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This action cannot be undone. This will permanently
+                        delete the defect "{defect.title}".
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDelete}>
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             )}
           </div>
         </CardHeader>
@@ -177,7 +228,7 @@ export function DefectForm({
             }}
             initialImage={imagePreview}
           />
-          
+
           <div>
             <Label htmlFor="title">Title</Label>
             <Input id="title" {...register('title')} />
@@ -223,7 +274,19 @@ export function DefectForm({
               <Label>Suggested Categories</Label>
               <div className="flex flex-wrap gap-2 pt-2">
                 {suggestedCategories.map((cat, i) => (
-                  <Badge key={i} variant="secondary">
+                  <Badge
+                    key={i}
+                    variant="secondary"
+                    className="cursor-pointer"
+                    onClick={() => {
+                      const currentCategories = getValues('categories') || [];
+                      if (!currentCategories.includes(cat)) {
+                        setValue('categories', [...currentCategories, cat], {
+                          shouldDirty: true,
+                        });
+                      }
+                    }}
+                  >
                     {cat}
                   </Badge>
                 ))}
@@ -236,7 +299,11 @@ export function DefectForm({
               <Label htmlFor="location">Location</Label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="location" {...register('location')} className="pl-9" />
+                <Input
+                  id="location"
+                  {...register('location')}
+                  className="pl-9"
+                />
               </div>
               {errors.location && (
                 <p className="mt-1 text-sm text-destructive">
@@ -248,7 +315,11 @@ export function DefectForm({
               <Label htmlFor="assignee">Assignee</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="assignee" {...register('assignee')} className="pl-9" />
+                <Input
+                  id="assignee"
+                  {...register('assignee')}
+                  className="pl-9"
+                />
               </div>
               {errors.assignee && (
                 <p className="mt-1 text-sm text-destructive">
@@ -320,7 +391,8 @@ export function DefectForm({
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={!isDirty}>
+          <Button type="submit" disabled={!isDirty || isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isAddingNew ? 'Create Defect' : 'Save Changes'}
           </Button>
         </CardFooter>

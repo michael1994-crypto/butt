@@ -1,13 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { Bug, Plus } from 'lucide-react';
+import { Bug, Plus, Trash2 } from 'lucide-react';
 import type { Defect } from '@/lib/types';
 import { initialDefects } from '@/lib/data';
 import { DefectList } from '@/components/defect-list';
 import { DefectForm } from '@/components/defect-form';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 export function Dashboard() {
   const [defects, setDefects] = useState<Defect[]>(initialDefects);
@@ -26,16 +37,15 @@ export function Dashboard() {
   const handleSelectDefect = (id: string) => {
     setIsAddingNew(false);
     setSelectedDefectId(id);
-    const selected = defects.find((d) => d.id === id);
-    setFormKey(selected ? Date.now() : 0);
+    setFormKey(Date.now());
   };
 
   const handleCancel = () => {
     setIsAddingNew(false);
-    if (defects.length > 0) {
+    if (defects.length > 0 && !selectedDefectId) {
       setSelectedDefectId(defects[0].id);
       setFormKey(Date.now());
-    } else {
+    } else if (defects.length === 0) {
       setSelectedDefectId(null);
     }
   };
@@ -71,6 +81,19 @@ export function Dashboard() {
     }
   };
 
+  const handleDelete = (id: string) => {
+    const newDefects = defects.filter((d) => d.id !== id);
+    setDefects(newDefects);
+
+    if (selectedDefectId === id) {
+      if (newDefects.length > 0) {
+        setSelectedDefectId(newDefects[0].id);
+      } else {
+        setSelectedDefectId(null);
+      }
+    }
+  };
+
   const selectedDefect = isAddingNew
     ? null
     : defects.find((d) => d.id === selectedDefectId);
@@ -102,11 +125,14 @@ export function Dashboard() {
               onSave={handleSave}
               onCancel={handleCancel}
               isAddingNew={isAddingNew}
+              onDelete={handleDelete}
             />
           ) : (
             <div className="flex h-full items-center justify-center rounded-lg border-2 border-dashed bg-muted/50">
               <div className="text-center">
-                <p className="font-headline text-lg font-medium">No Defect Selected</p>
+                <p className="font-headline text-lg font-medium">
+                  No Defect Selected
+                </p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Select a defect from the list to view its details
                   <br /> or create a new one.
