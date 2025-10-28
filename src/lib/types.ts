@@ -1,3 +1,5 @@
+import { Timestamp } from 'firebase/firestore';
+
 export type Severity = 'Low' | 'Medium' | 'High' | 'Critical';
 
 export type Defect = {
@@ -10,6 +12,8 @@ export type Defect = {
   image: string;
   imageHint: string;
   status: 'Open' | 'In Progress' | 'Closed';
-  createdAt: Date;
+  createdAt: Timestamp; // Changed to Firestore Timestamp
   categories?: string[];
+  // This will be used on the client side after converting the Timestamp
+  createdAtDate?: Date;
 };

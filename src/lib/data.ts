@@ -1,6 +1,6 @@
 import type { Defect } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-const findImage = (id: string) => PlaceHolderImages.find((img) => img.id === id)!;
-
+// This file is no longer the source of truth for defects, 
+// as data is now fetched from Firestore.
+// The initialDefects array is kept for reference but should be empty.
 export const initialDefects: Defect[] = [];

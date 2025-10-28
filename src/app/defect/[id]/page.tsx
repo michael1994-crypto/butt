@@ -1,79 +1,112 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, notFound, useParams } from 'next/navigation';
-
+import {
+  doc,
+  collection,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import {
+  addDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+} from '@/firebase/non-blocking-updates';
 import type { Defect } from '@/lib/types';
-import { initialDefects } from '@/lib/data';
 import { DefectForm } from '@/components/defect-form';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Loader2 } from 'lucide-react';
 
 export default function DefectPage() {
   const router = useRouter();
+  const firestore = useFirestore();
+  const { user } = useUser();
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const [defect, setDefect] = useState<Defect | null | undefined>(undefined);
   const isAddingNew = id === 'new';
 
-  useEffect(() => {
-    if (!isAddingNew) {
-      // In a real app, you'd fetch this from a database.
-      const foundDefect = initialDefects.find((d) => d.id === id);
-      setDefect(foundDefect);
-    } else {
-      setDefect(null); // Explicitly set to null for new defect
-    }
-  }, [id, isAddingNew]);
+  const defectDocRef = useMemoFirebase(
+    () =>
+      firestore && user && !isAddingNew
+        ? doc(firestore, 'users', user.uid, 'defects', id)
+        : null,
+    [firestore, user, isAddingNew, id]
+  );
 
-  const handleSave = (defectData: Omit<Defect, 'id' | 'createdAt'>) => {
+  const {
+    data: defectData,
+    isLoading,
+    error,
+  } = useDoc<Omit<Defect, 'id'>>(defectDocRef);
+
+  const defect = useMemo(() => {
+    if (!defectData) return null;
+    return {
+      ...defectData,
+      createdAtDate: defectData.createdAt.toDate(),
+    };
+  }, [defectData]);
+
+  const handleSave = (
+    defectData: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'>
+  ) => {
+    if (!firestore || !user) return;
+    const collectionRef = collection(firestore, 'users', user.uid, 'defects');
+
     if (isAddingNew) {
-      const placeholder = PlaceHolderImages.find((i) => i.id === 'new-defect-placeholder');
-      const newDefect: Defect = {
+      const placeholder = PlaceHolderImages.find(
+        (i) => i.id === 'new-defect-placeholder'
+      );
+      const newDefect = {
         ...defectData,
-        id: `DEF-${String(Date.now()).slice(-4)}`,
-        createdAt: new Date(),
-        image:
-          defectData.image || (placeholder?.imageUrl ?? ''),
+        createdAt: serverTimestamp() as Timestamp,
+        image: defectData.image || (placeholder?.imageUrl ?? ''),
         imageHint: defectData.image
           ? 'custom image'
-          : (placeholder?.imageHint ?? 'construction tools'),
+          : placeholder?.imageHint ?? 'construction tools',
       };
-      // In a real app, you'd save this to a database
-      initialDefects.unshift(newDefect);
-      router.push(`/defect/${newDefect.id}`);
+      addDocumentNonBlocking(collectionRef, newDefect).then((docRef) => {
+        if (docRef) {
+          router.push(`/defect/${docRef.id}`);
+        }
+      });
     } else if (defect) {
-      const defectIndex = initialDefects.findIndex((d) => d.id === defect.id);
-      if (defectIndex !== -1) {
-        const updatedDefect = { ...initialDefects[defectIndex], ...defectData };
-        initialDefects[defectIndex] = updatedDefect;
-         setDefect(updatedDefect);
-      }
-       router.refresh();
+      const docRef = doc(collectionRef, defect.id);
+      updateDocumentNonBlocking(docRef, defectData);
+      router.refresh();
     }
   };
 
   const handleDelete = (id: string) => {
-    const defectIndex = initialDefects.findIndex((d) => d.id === id);
-    if (defectIndex !== -1) {
-      initialDefects.splice(defectIndex, 1);
+    if (firestore && user) {
+      const docRef = doc(firestore, 'users', user.uid, 'defects', id);
+      deleteDocumentNonBlocking(docRef);
+      router.push('/');
     }
-    router.push('/');
   };
 
   const handleCancel = () => {
     router.back();
   };
 
-  // Loading state
-  if (defect === undefined) {
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p>Loading...</p>
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
-  // Not found state
+  if (error) {
+     return (
+      <div className="flex h-full items-center justify-center text-destructive">
+        <p>Error loading defect: {error.message}</p>
+      </div>
+    );
+  }
+
   if (!isAddingNew && !defect) {
     notFound();
   }

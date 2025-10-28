@@ -13,21 +13,23 @@ import { SeverityBadge } from '@/components/severity-badge';
 import Image from 'next/image';
 
 interface DefectListProps {
-  defects: Defect[];
+  defects: (Defect & { createdAtDate: Date })[];
 }
 
 function DefectListItem({
   defect,
   isSelected,
 }: {
-  defect: Defect;
+  defect: Defect & { createdAtDate: Date };
   isSelected: boolean;
 }) {
   const [formattedDate, setFormattedDate] = useState('');
 
   useEffect(() => {
-    setFormattedDate(format(defect.createdAt, 'PPP'));
-  }, [defect.createdAt]);
+    if (defect.createdAtDate) {
+      setFormattedDate(format(defect.createdAtDate, 'PPP'));
+    }
+  }, [defect.createdAtDate]);
 
   return (
     <Link href={`/defect/${defect.id}`} className="block">
@@ -71,11 +73,6 @@ export function DefectList({ defects }: DefectListProps) {
 
   return (
     <aside className="flex flex-col border-r bg-card">
-      <div className="flex h-16 items-center border-b px-6">
-        <h2 className="font-headline text-xl font-semibold">
-          All Defects ({defects.length})
-        </h2>
-      </div>
       <ScrollArea className="flex-1">
         <div className="p-4">
           {defects.length === 0 ? (

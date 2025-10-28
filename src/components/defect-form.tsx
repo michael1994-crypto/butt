@@ -66,7 +66,7 @@ const defectSchema = z.object({
 
 type DefectFormData = z.infer<typeof defectSchema>;
 
-const emptyDefect: Omit<Defect, 'id' | 'createdAt'> = {
+const emptyDefect: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'> = {
   title: '',
   description: '',
   location: '',
@@ -79,8 +79,10 @@ const emptyDefect: Omit<Defect, 'id' | 'createdAt'> = {
 };
 
 interface DefectFormProps {
-  defect?: Defect | null;
-  onSave: (data: Omit<Defect, 'id' | 'createdAt' | 'imageHint'>) => void;
+  defect?: (Defect & { createdAtDate: Date }) | null;
+  onSave: (
+    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint'>
+  ) => void;
   onCancel: () => void;
   isAddingNew: boolean;
   onDelete: (id: string) => void;
@@ -103,7 +105,6 @@ const useDebounce = (value: any, delay: number) => {
   return debouncedValue;
 };
 
-
 export function DefectForm({
   defect,
   onSave,
@@ -119,8 +120,9 @@ export function DefectForm({
     defect?.categories ?? []
   );
   const [formattedDate, setFormattedDate] = useState('');
-  const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-
+  const [autosaveStatus, setAutosaveStatus] = useState<
+    'idle' | 'saving' | 'saved'
+  >('idle');
 
   const formValues = isAddingNew || !defect ? emptyDefect : defect;
 
@@ -141,19 +143,26 @@ export function DefectForm({
   const watchedFields = watch();
   const debouncedFields = useDebounce(watchedFields, 2000);
 
-  const handleAutosave = useCallback((data: DefectFormData) => {
-    if (isDirty && !isAddingNew) {
-      setAutosaveStatus('saving');
-      onSave({ ...data, image: imagePreview || '', categories: suggestedCategories });
-      setTimeout(() => {
-        setAutosaveStatus('saved');
-        reset(data); // Mark form as not dirty
-         setTimeout(() => {
-          setAutosaveStatus('idle');
-        }, 2000);
-      }, 1000);
-    }
-  }, [isDirty, isAddingNew, onSave, imagePreview, suggestedCategories, reset]);
+  const handleAutosave = useCallback(
+    (data: DefectFormData) => {
+      if (isDirty && !isAddingNew) {
+        setAutosaveStatus('saving');
+        onSave({
+          ...data,
+          image: imagePreview || '',
+          categories: suggestedCategories,
+        });
+        setTimeout(() => {
+          setAutosaveStatus('saved');
+          reset(data); // Mark form as not dirty
+          setTimeout(() => {
+            setAutosaveStatus('idle');
+          }, 2000);
+        }, 1000);
+      }
+    },
+    [isDirty, isAddingNew, onSave, imagePreview, suggestedCategories, reset]
+  );
 
   useEffect(() => {
     if (isDirty && !isAddingNew) {
@@ -168,7 +177,7 @@ export function DefectForm({
     setSuggestedCategories(currentValues.categories ?? []);
 
     if (defect && !isAddingNew) {
-      const date = defect.createdAt;
+      const date = defect.createdAtDate;
       if (date) {
         setFormattedDate(format(date, 'PP'));
       }
@@ -176,7 +185,6 @@ export function DefectForm({
       setFormattedDate('');
     }
   }, [defect, isAddingNew, reset]);
-
 
   const handleSummarize = () => {
     const description = getValues('description');
@@ -193,34 +201,38 @@ export function DefectForm({
   };
 
   const processSubmit = (data: DefectFormData) => {
-    onSave({ ...data, image: imagePreview || '', categories: suggestedCategories });
-    if (!isAddingNew) {
-      // Defect Updated
-    } else {
-      // Defect Created
+    onSave({
+      ...data,
+      image: imagePreview || '',
+      categories: suggestedCategories,
+    });
+    if (isAddingNew) {
+      reset(data); // prevent form from being dirty after save
     }
-    reset(data); // prevent form from being dirty after save
   };
 
-  const handleDelete = () => {
+  const handleDeleteClick = () => {
     if (defect) {
       onDelete(defect.id);
-      // Defect Deleted
     }
   };
 
   const formKey = defect?.id || 'new-defect';
 
   return (
-    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6" key={formKey}>
-       <div className="flex items-center gap-4 mb-4">
-          <Button variant="outline" size="icon" onClick={onCancel}>
-            <ArrowLeft />
-          </Button>
-          <h1 className="font-headline text-2xl font-bold">
-            {isAddingNew ? 'Create New Defect' : 'Edit Defect'}
-          </h1>
-        </div>
+    <form
+      onSubmit={handleSubmit(processSubmit)}
+      className="space-y-6"
+      key={formKey}
+    >
+      <div className="flex items-center gap-4 mb-4">
+        <Button variant="outline" size="icon" onClick={onCancel}>
+          <ArrowLeft />
+        </Button>
+        <h1 className="font-headline text-2xl font-bold">
+          {isAddingNew ? 'Create New Defect' : 'Edit Defect'}
+        </h1>
+      </div>
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex justify-between items-start">
@@ -257,7 +269,7 @@ export function DefectForm({
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDelete}>
+                      <AlertDialogAction onClick={handleDeleteClick}>
                         Delete
                       </AlertDialogAction>
                     </AlertDialogFooter>
@@ -415,10 +427,7 @@ export function DefectForm({
                 name="status"
                 control={control}
                 render={({ field }) => (
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select status" />
                     </SelectTrigger>
@@ -438,7 +447,7 @@ export function DefectForm({
             {!isAddingNew && (
               <>
                 {autosaveStatus === 'saving' && (
-                   <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     <span>Saving...</span>
                   </div>
@@ -457,7 +466,9 @@ export function DefectForm({
               Cancel
             </Button>
             <Button type="submit" disabled={!isDirty || isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               {isAddingNew ? 'Create Defect' : 'Save Changes'}
             </Button>
           </div>
