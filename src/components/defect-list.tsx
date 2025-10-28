@@ -32,11 +32,13 @@ function DefectListItem({
   }, [defect.createdAtDate]);
 
   return (
-    <Link href={`/defect/${defect.id}`} className="block">
+    <Link href={`/defect/${defect.id}`} className="block" prefetch={true}>
       <Card
         className={cn(
-          'mb-4 cursor-pointer transition-all duration-200 hover:shadow-md',
-          isSelected ? 'border-primary ring-2 ring-primary/50' : 'border-border'
+          'cursor-pointer transition-all duration-200 hover:shadow-md',
+          isSelected
+            ? 'border-primary ring-2 ring-primary/50'
+            : 'border-transparent hover:border-border'
         )}
       >
         <div className="flex items-start gap-4 p-4">
@@ -72,9 +74,9 @@ export function DefectList({ defects }: DefectListProps) {
     : null;
 
   return (
-    <aside className="flex flex-col border-r bg-card">
+    <div className="flex flex-col h-full">
       <ScrollArea className="flex-1">
-        <div className="p-4">
+        <div className="p-4 space-y-4">
           {defects.length === 0 ? (
             <div className="flex h-full min-h-[300px] items-center justify-center text-center text-muted-foreground">
               <p>
@@ -94,6 +96,6 @@ export function DefectList({ defects }: DefectListProps) {
           )}
         </div>
       </ScrollArea>
-    </aside>
+    </div>
   );
 }

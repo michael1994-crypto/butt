@@ -17,7 +17,7 @@ import { DefectList } from '@/components/defect-list';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
-export function Dashboard() {
+export function Dashboard({ children }: { children?: React.ReactNode }) {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -95,8 +95,8 @@ export function Dashboard() {
 
   return (
     <div className="grid h-dvh w-full md:grid-cols-[350px_1fr]">
-      <div className="flex h-dvh flex-col font-body text-foreground">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-6 shadow-sm">
+      <div className="flex h-dvh flex-col border-r bg-card font-body text-foreground">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b px-6 shadow-sm">
           <div className="flex items-center gap-3">
             <ClipboardList className="h-8 w-8 text-primary" />
             <h1 className="font-headline text-2xl font-bold">
@@ -104,7 +104,7 @@ export function Dashboard() {
             </h1>
           </div>
         </header>
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
             <div className="flex items-center gap-2">
               <Button asChild variant="default">
@@ -133,17 +133,19 @@ export function Dashboard() {
               </Button>
             </div>
           </div>
-          <main className="grid flex-1 grid-cols-1 overflow-hidden">
+          <main className="flex-1 overflow-y-auto">
             <DefectList defects={defectsWithDate} />
           </main>
         </div>
       </div>
-      <div className="hidden md:flex md:flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-         <div className="m-auto flex flex-col items-center justify-center text-center">
-            <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
-            <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
-            <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
-        </div>
+       <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
+        {children || (
+          <div className="m-auto flex flex-col items-center justify-center text-center">
+              <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
+              <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
+              <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
+          </div>
+        )}
       </div>
     </div>
   );

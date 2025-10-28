@@ -69,12 +69,16 @@ export default function DefectPage() {
           : placeholder?.imageHint ?? 'construction tools',
       };
       addDocumentNonBlocking(collectionRef, newDefect).then((docRef) => {
-        router.push('/');
+        if (docRef) {
+          router.push(`/defect/${docRef.id}`);
+        } else {
+          router.push('/');
+        }
       });
     } else if (defect) {
       const docRef = doc(collectionRef, id);
       updateDocumentNonBlocking(docRef, defectData);
-      router.push('/');
+      // No navigation needed for autosave
     }
   };
 
@@ -87,7 +91,7 @@ export default function DefectPage() {
   };
 
   const handleCancel = () => {
-    router.back();
+    router.push('/');
   };
 
   if (isLoading) {
@@ -107,18 +111,25 @@ export default function DefectPage() {
   }
 
   if (!isAddingNew && !defect) {
-    notFound();
+    // This could be because the document is still loading or doesn't exist
+    // Let's show a loader until we are sure it's not found
+     if (!isLoading) {
+      notFound();
+    }
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-      <DefectForm
-        defect={defect}
-        onSave={handleSave}
-        onCancel={handleCancel}
-        isAddingNew={isAddingNew}
-        onDelete={handleDelete}
-      />
-    </div>
+    <DefectForm
+      defect={defect}
+      onSave={handleSave}
+      onCancel={handleCancel}
+      isAddingNew={isAddingNew}
+      onDelete={handleDelete}
+    />
   );
 }
