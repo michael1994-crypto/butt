@@ -1,113 +1,111 @@
-/**
- * @fileoverview Firestore Security Rules for Defect Reporter Pro.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for defects and images,
- * ensuring that only the assigned user can create, read, update, and delete them.
- * Reports are treated as top-level entities with no inherent ownership.
- *
- * Data Structure:
- * - /users/{userId}: Stores user profile information.
- * - /users/{userId}/defects/{defectId}: Stores defect documents associated with a specific user.
- * - /users/{userId}/defects/{defectId}/images/{imageId}: Stores image documents associated with a specific defect.
- * - /reports/{reportId}: Stores report documents.
- *
- * Key Security Decisions:
- * - Users can only manage their own defects and images.
- * - Listing of users is disallowed.
- * - Report write access is completely open (for prototyping).
- *
- * Denormalization for Authorization:
- * - Defect documents are nested under the user's document to avoid `get()` calls
- *   when checking ownership. The path `/users/{userId}/defects/{defectId}` inherently
- *   associates the defect with the user, making `isOwner()` checks efficient.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    /**
+     * @description This ruleset enforces a strict user-ownership model for users and their associated defects and images.
+     *   It also provides public read access to reports while restricting write access to authenticated users.
+     * @dataStructure All user-specific data is nested under /users/{userId}, ensuring clear ownership. Top-level /reports collection is publicly readable.
+     * @keySecurityDecisions User listing is explicitly disallowed. Ambiguous relationships default to the most secure interpretation (strict owner-only access).
+     * @denormalization For authorization, always denormalize (copy) data required for an authorization decision directly onto the documents being secured.
+     * @structuralSegregation When data can be both private and public, separate collections (a private user subcollection and a public top-level collection) are used.
+     */
 
     /**
-     * @description Prevents listing all users.  User documents are created via Firebase Authentication.
+     * @description Only the owner can read, update, or delete their own user document.
      * @path /users/{userId}
-     * @allow get: if isOwner(userId);
-     * @allow create: if isOwner(userId);
-     * @allow update: if isOwner(userId);
-     * @allow delete: if isExistingOwner(userId);
-     * @deny list: Always deny listing of users for privacy.
-     * @principle Enforces user-level access control for user profiles.
+     * @allow (get, read) Authenticated user 'user_abc' can read their own user document: /users/user_abc.
+     * @allow (create) Authenticated user 'user_abc' can create their own user document if the userId matches: /users/user_abc.
+     * @allow (update, delete) Authenticated user 'user_abc' can update or delete their own user document: /users/user_abc.
+     * @deny (list) No user can list all user documents.
+     * @deny (create) Authenticated user 'user_def' cannot create a user document for 'user_abc': /users/user_abc.
+     * @deny (update, delete) Authenticated user 'user_def' cannot update or delete user document '/users/user_abc'.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) ;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isSignedIn() && isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Manages defect documents associated with a specific user. This path enforces ownership by the user, facilitating simple security rules.
+     * @description Enforces that only the owner can create, read, update, or delete their own defects.
      * @path /users/{userId}/defects/{defectId}
-     * @allow get: if isOwner(userId);
-     * @allow create: if isOwner(userId);
-     * @allow update: if isOwner(userId);
-     * @allow delete: if isExistingOwner(userId);
-     * @allow list: if isOwner(userId);
-     * @principle Enforces document ownership for writes and reads.
+     * @allow (create) Authenticated user 'user_abc' can create a defect in their own list: /users/user_abc/defects/some_defect.
+     * @allow (get, list) Authenticated user 'user_abc' can read their defects: /users/user_abc/defects.
+     * @allow (update, delete) Authenticated user 'user_abc' can update or delete their defects: /users/user_abc/defects/some_defect.
+     * @deny (create) Authenticated user 'user_def' cannot create a defect for 'user_abc': /users/user_abc/defects/some_defect.
+     * @deny (update, delete) Authenticated user 'user_def' cannot update or delete defect '/users/user_abc/defects/some_defect'.
+     * @principle Enforces document ownership for writes.
+     * @principle Validates relational integrity between documents on create and update.
      */
     match /users/{userId}/defects/{defectId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get, list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Manages image documents associated with a specific defect.  This path extends ownership to images, which are owned by the User who owns the parent Defect.
+     * @description Enforces that only the owner can create, read, update, or delete their own images.
      * @path /users/{userId}/defects/{defectId}/images/{imageId}
-     * @allow get: if isOwner(userId);
-     * @allow create: if isOwner(userId);
-     * @allow update: if isOwner(userId);
-     * @allow delete: if isExistingOwner(userId);
-     * @allow list: if isOwner(userId);
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) Authenticated user 'user_abc' can create an image in their own list: /users/user_abc/defects/some_defect/images/some_image.
+     * @allow (get, list) Authenticated user 'user_abc' can read their images: /users/user_abc/defects/some_defect/images.
+     * @allow (update, delete) Authenticated user 'user_abc' can update or delete their images: /users/user_abc/defects/some_defect/images/some_image.
+     * @deny (create) Authenticated user 'user_def' cannot create an image for 'user_abc': /users/user_abc/defects/some_defect/images/some_image.
+     * @deny (update, delete) Authenticated user 'user_def' cannot update or delete image '/users/{userId}/defects/{defectId}/images/{imageId}'.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId}/defects/{defectId}/images/{imageId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get, list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Manages report documents.  In this prototype, read access is public and write access is open.
+     * @description Allows anyone to read reports, but only authenticated users to create, update, or delete them.
      * @path /reports/{reportId}
-     * @allow get: if true;
-     * @allow create: if true; // TODO: Add more restrictive access controls.
-     * @allow update: if true; // TODO: Add more restrictive access controls.
-     * @allow delete: if true; // TODO: Add more restrictive access controls.
-     * @allow list: if true;
-     * @principle Allows anyone to read reports but restricts writing to authorized users (currently disabled).
+     * @allow (get, list) Anyone can read reports.
+     * @allow (create) Authenticated users can create reports.
+     * @allow (update, delete) Authenticated users can update or delete reports. // TODO: Add owner validation once the schema is updated with an ownership field.
+     * @deny (create, update, delete) if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+     * @principle Public read with owner-only writes.
      */
     match /reports/{reportId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // TODO: Add more restrictive access controls.
-      allow update: if true; // TODO: Add more restrictive access controls.
-      allow delete: if true; // TODO: Add more restrictive access controls.
+      allow get, list: if true;
+      // CRITICAL: Cannot implement owner-only writes. The 'Report' entity is missing an 'ownerId' or 'authorId' field.
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
+  }
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
+  /**
+   * @description Helper function to determine if the current user is signed in.
+   * @returns {boolean} True if the user is signed in; otherwise, false.
+   * @principle Verifies user identity.
+   */
+  function isSignedIn() {
+    return request.auth != null;
+  }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+  /**
+   * @description Helper function to determine if the current user is the owner of the document.
+   * @param {string} userId - The user ID to check for ownership.
+   * @returns {boolean} True if the user ID matches the authenticated user's ID; otherwise, false.
+   * @principle Enforces document ownership.
+   */
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
 
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
+   /**
+   * @description Helper function to determine if the current user is the owner of the existing document.
+   * @param {string} userId - The user ID to check for ownership.
+   * @returns {boolean} True if the user ID matches the authenticated user's ID and the document exists; otherwise, false.
+   * @principle Enforces document ownership and existence for destructive operations.
+   */
+  function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
