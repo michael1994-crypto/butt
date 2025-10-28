@@ -109,19 +109,11 @@ export default function DefectPage() {
       </div>
     );
   }
-
-  if (!isAddingNew && !defect) {
-    // This could be because the document is still loading or doesn't exist
-    // Let's show a loader until we are sure it's not found
-     if (!isLoading) {
-      notFound();
-    }
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+  
+  if (!isAddingNew && !defectData) {
+    notFound();
   }
+
 
   return (
     <DefectForm
