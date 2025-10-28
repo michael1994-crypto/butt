@@ -12,6 +12,7 @@ import {
   User,
   FileText,
   Trash2,
+  ArrowLeft
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -183,12 +184,22 @@ export function DefectForm({
 
   return (
     <form onSubmit={handleSubmit(processSubmit)} className="space-y-6" key={formKey}>
+       <div className="flex items-center gap-4 mb-4">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/">
+              <ArrowLeft />
+            </Link>
+          </Button>
+          <h1 className="font-headline text-2xl font-bold">
+            {isAddingNew ? 'Create New Defect' : 'Edit Defect'}
+          </h1>
+        </div>
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="font-headline text-2xl">
-                {isAddingNew ? 'Create New Defect' : 'Defect Details'}
+                {isAddingNew ? 'Defect Details' : defect?.title}
               </CardTitle>
               {!isAddingNew && defect && (
                 <CardDescription className="mt-1">
@@ -199,7 +210,7 @@ export function DefectForm({
             {!isAddingNew && defect && (
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`/report/${defect.id}`}>
+                  <Link href={`/report/${defect.id}`} target="_blank">
                     <FileText className="mr-2 h-4 w-4" /> View Report
                   </Link>
                 </Button>
@@ -396,20 +407,9 @@ export function DefectForm({
           </div>
         </CardContent>
         <CardFooter className="flex justify-end gap-2">
-          {isAddingNew ? (
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : (
-             <Button
-                type="button"
-                variant="ghost"
-                onClick={() => reset(defect)}
-                disabled={!isDirty}
-              >
-                Discard Changes
-              </Button>
-          )}
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
 
           <Button type="submit" disabled={!isDirty || isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
