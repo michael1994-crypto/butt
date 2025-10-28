@@ -65,8 +65,20 @@ const defectSchema = z.object({
 
 type DefectFormData = z.infer<typeof defectSchema>;
 
+const emptyDefect: Omit<Defect, 'id' | 'createdAt'> = {
+  title: '',
+  description: '',
+  location: '',
+  severity: 'Medium',
+  assignee: '',
+  status: 'Open',
+  image: '',
+  imageHint: '',
+  categories: [],
+};
+
 interface DefectFormProps {
-  defect: Defect;
+  defect?: Defect | null;
   onSave: (data: Omit<Defect, 'id' | 'createdAt' | 'imageHint'>) => void;
   onCancel: () => void;
   isAddingNew: boolean;
@@ -89,7 +101,9 @@ export function DefectForm({
     defect?.categories ?? []
   );
   const [formattedDate, setFormattedDate] = useState('');
-
+  
+  const formValues = isAddingNew || !defect ? emptyDefect : defect;
+  
   const {
     register,
     handleSubmit,
@@ -100,39 +114,22 @@ export function DefectForm({
     formState: { errors, isDirty, isSubmitting },
   } = useForm<DefectFormData>({
     resolver: zodResolver(defectSchema),
-    defaultValues: {
-      title: defect?.title || '',
-      description: defect?.description || '',
-      location: defect?.location || '',
-      severity: defect?.severity || 'Medium',
-      assignee: defect?.assignee || '',
-      status: defect?.status || 'Open',
-      image: defect?.image || '',
-      categories: defect?.categories || [],
-    },
+    defaultValues: formValues,
   });
 
   useEffect(() => {
-    if (defect) {
-      reset({
-        title: defect.title || '',
-        description: defect.description || '',
-        location: defect.location || '',
-        severity: defect.severity || 'Medium',
-        assignee: defect.assignee || '',
-        status: defect.status || 'Open',
-        image: defect.image || '',
-        categories: defect.categories || [],
-      });
-      setImagePreview(defect.image ?? null);
-      setSuggestedCategories(defect.categories ?? []);
-      if (!isAddingNew) {
-        setFormattedDate(format(defect.createdAt, 'PP'));
-      } else {
-        setFormattedDate('');
-      }
+    const currentValues = isAddingNew || !defect ? emptyDefect : defect;
+    reset(currentValues);
+    setImagePreview(currentValues.image ?? null);
+    setSuggestedCategories(currentValues.categories ?? []);
+    
+    if (defect && !isAddingNew) {
+      setFormattedDate(format(defect.createdAt, 'PP'));
+    } else {
+      setFormattedDate('');
     }
-  }, [defect, reset, isAddingNew]);
+  }, [defect, isAddingNew, reset]);
+
 
   const handleSummarize = () => {
     const description = getValues('description');
@@ -169,6 +166,7 @@ export function DefectForm({
         description: `Defect "${data.title}" has been created successfully.`,
       });
     }
+    reset(data); // prevent form from being dirty after save
   };
 
   const handleDelete = () => {
@@ -181,8 +179,10 @@ export function DefectForm({
     }
   };
 
+  const formKey = defect?.id || 'new-defect';
+
   return (
-    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6" key={formKey}>
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex justify-between items-start">
@@ -347,7 +347,7 @@ export function DefectForm({
                 control={control}
                 render={({ field }) => (
                   <Select
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => field.onChange(value as Severity)}
                     value={field.value}
                   >
                     <SelectTrigger>
@@ -401,9 +401,14 @@ export function DefectForm({
               Cancel
             </Button>
           ) : (
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              Discard Changes
-            </Button>
+             <Button
+                type="button"
+                variant="ghost"
+                onClick={() => reset(defect)}
+                disabled={!isDirty}
+              >
+                Discard Changes
+              </Button>
           )}
 
           <Button type="submit" disabled={!isDirty || isSubmitting}>

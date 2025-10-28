@@ -9,64 +9,45 @@ import { DefectForm } from '@/components/defect-form';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-const newDefectPlaceholder: Defect = {
-  id: 'new',
-  title: '',
-  description: '',
-  location: '',
-  severity: 'Medium',
-  assignee: '',
-  status: 'Open',
-  image: '',
-  imageHint: '',
-  createdAt: new Date(),
-  categories: [],
-};
-
 export function Dashboard() {
   const [defects, setDefects] = useState<Defect[]>(initialDefects);
   const [selectedDefectId, setSelectedDefectId] = useState<string | null>(
     initialDefects[0]?.id ?? null
   );
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [formKey, setFormKey] = useState(Date.now());
 
   const handleAddNewClick = () => {
     setIsAddingNew(true);
     setSelectedDefectId(null);
-    setFormKey(Date.now()); // Ensure form is re-rendered and reset
   };
 
   const handleSelectDefect = (id: string) => {
     setIsAddingNew(false);
     setSelectedDefectId(id);
-    setFormKey(Date.now());
   };
 
   const handleCancel = () => {
     setIsAddingNew(false);
-    if (defects.length > 0 && !selectedDefectId) {
+    // If no defect was selected before, select the first one.
+    if (!selectedDefectId && defects.length > 0) {
       setSelectedDefectId(defects[0].id);
     } else if (defects.length === 0) {
       setSelectedDefectId(null);
     }
-    setFormKey(Date.now());
   };
 
   const handleSave = (defectData: Omit<Defect, 'id' | 'createdAt'>) => {
     if (isAddingNew) {
+      const placeholder = PlaceHolderImages.find((i) => i.id === 'new-defect-placeholder');
       const newDefect: Defect = {
         ...defectData,
         id: `DEF-${String(Date.now()).slice(-4)}`,
         createdAt: new Date(),
         image:
-          defectData.image ||
-          PlaceHolderImages.find((i) => i.id === 'new-defect-placeholder')!
-            .imageUrl,
+          defectData.image || (placeholder?.imageUrl ?? ''),
         imageHint: defectData.image
           ? 'custom image'
-          : PlaceHolderImages.find((i) => i.id === 'new-defect-placeholder')!
-              .imageHint,
+          : (placeholder?.imageHint ?? 'construction tools'),
       };
       const newDefects = [newDefect, ...defects];
       setDefects(newDefects);
@@ -80,7 +61,6 @@ export function Dashboard() {
       );
       setDefects(updatedDefects);
     }
-    setFormKey(Date.now());
   };
 
   const handleDelete = (id: string) => {
@@ -88,18 +68,12 @@ export function Dashboard() {
     setDefects(newDefects);
 
     if (selectedDefectId === id) {
-      if (newDefects.length > 0) {
-        setSelectedDefectId(newDefects[0].id);
-      } else {
-        setSelectedDefectId(null);
-        setIsAddingNew(false);
-      }
+      setSelectedDefectId(newDefects[0]?.id ?? null);
+      setIsAddingNew(false);
     }
   };
 
-  const selectedDefect = isAddingNew
-    ? newDefectPlaceholder
-    : defects.find((d) => d.id === selectedDefectId);
+  const selectedDefect = defects.find((d) => d.id === selectedDefectId);
 
   return (
     <div className="flex h-dvh w-full flex-col font-body text-foreground">
@@ -123,8 +97,7 @@ export function Dashboard() {
         <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
           {selectedDefect || isAddingNew ? (
             <DefectForm
-              key={formKey}
-              defect={selectedDefect ?? newDefectPlaceholder}
+              defect={selectedDefect}
               onSave={handleSave}
               onCancel={handleCancel}
               isAddingNew={isAddingNew}
