@@ -94,7 +94,8 @@ export default function DefectPage() {
     router.push('/');
   };
 
-  if (isLoading) {
+  // Show loader only when fetching an existing defect
+  if (!isAddingNew && isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -102,7 +103,8 @@ export default function DefectPage() {
     );
   }
 
-  if (error) {
+  // Show error if fetching failed for an existing defect
+  if (!isAddingNew && error) {
      return (
       <div className="flex h-full items-center justify-center text-destructive">
         <p>Error loading defect: {error.message}</p>
@@ -110,6 +112,7 @@ export default function DefectPage() {
     );
   }
   
+  // Show 404 if it's not a new defect and no data was found
   if (!isAddingNew && !defectData) {
     notFound();
   }
