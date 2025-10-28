@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
 import {
   Bug,
@@ -33,13 +33,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import type { Defect } from '@/lib/types';
 
-export default function ReportPage({ params }: { params: { id: string } }) {
+export default function ReportPage() {
+  const params = useParams<{ id: string }>();
+  const [defect, setDefect] = useState<Defect | undefined>(undefined);
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
   const [defectReportedDate, setDefectReportedDate] = useState('');
 
-  // In a real app, you would fetch this data from a database
-  const defect = initialDefects.find((d) => d.id === params.id);
+  useEffect(() => {
+    // In a real app, you would fetch this data from a database
+    const foundDefect = initialDefects.find((d) => d.id === params.id);
+    setDefect(foundDefect);
+  }, [params.id]);
 
   useEffect(() => {
     setReportGeneratedDate(format(new Date(), 'PPp'));
@@ -49,7 +55,9 @@ export default function ReportPage({ params }: { params: { id: string } }) {
   }, [defect]);
 
   if (!defect) {
-    notFound();
+    // This will show a loading state until the defect is found or not.
+    // Or you can return a dedicated loading component.
+    return null;
   }
 
   const handlePrint = () => {
