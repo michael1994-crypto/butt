@@ -1,27 +1,29 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter, notFound } from 'next/navigation';
+import { useRouter, notFound, useParams } from 'next/navigation';
 
 import type { Defect } from '@/lib/types';
 import { initialDefects } from '@/lib/data';
 import { DefectForm } from '@/components/defect-form';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-export default function DefectPage({ params }: { params: { id: string } }) {
+export default function DefectPage() {
   const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const id = params.id;
   const [defect, setDefect] = useState<Defect | null | undefined>(undefined);
-  const isAddingNew = params.id === 'new';
+  const isAddingNew = id === 'new';
 
   useEffect(() => {
     if (!isAddingNew) {
       // In a real app, you'd fetch this from a database.
-      const foundDefect = initialDefects.find((d) => d.id === params.id);
+      const foundDefect = initialDefects.find((d) => d.id === id);
       setDefect(foundDefect);
     } else {
       setDefect(null); // Explicitly set to null for new defect
     }
-  }, [params.id, isAddingNew]);
+  }, [id, isAddingNew]);
 
   const handleSave = (defectData: Omit<Defect, 'id' | 'createdAt'>) => {
     if (isAddingNew) {
