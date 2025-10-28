@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "Defect": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Defect",
+      "type": "object",
+      "description": "Represents a documented defect with associated details and image references.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Defect entity."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the defect."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location of the defect (e.g., 'Building A, Floor 2')."
+        },
+        "severity": {
+          "type": "string",
+          "description": "Severity level of the defect (e.g., 'Critical', 'High', 'Medium', 'Low')."
+        },
+        "assigneeId": {
+          "type": "string",
+          "description": "Reference to User assigned to resolve the defect. (Relationship: User 1:N Defect)"
+        },
+        "imageIds": {
+          "type": "array",
+          "description": "References to Images associated with the defect. (Relationship: Defect 1:N Image)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reportId": {
+          "type": "string",
+          "description": "Reference to Report this defect is included. (Relationship: Report 1:N Defect)"
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated summary of the defect."
+        },
+        "category": {
+          "type": "string",
+          "description": "AI-suggested category of the defect."
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "location",
+        "severity",
+        "assigneeId"
+      ]
+    },
+    "Image": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Image",
+      "type": "object",
+      "description": "Represents an image uploaded for a defect.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Image entity."
+        },
+        "filename": {
+          "type": "string",
+          "description": "Original filename of the uploaded image."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the stored image."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date and time when the image was uploaded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "filename",
+        "url",
+        "uploadDate"
+      ]
+    },
+    "Report": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Report",
+      "type": "object",
+      "description": "Represents a generated PDF report containing defect details and associated images.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Report entity."
+        },
+        "reportName": {
+          "type": "string",
+          "description": "Name of the generated report."
+        },
+        "generationDate": {
+          "type": "string",
+          "description": "Date and time when the report was generated.",
+          "format": "date-time"
+        },
+        "defectIds": {
+          "type": "array",
+          "description": "References to Defects included in the report. (Relationship: Report 1:N Defect)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "reportName",
+        "generationDate"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Defect Reporter Pro application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the user."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  User documents are created via Firebase Authentication.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/defects/{defectId}",
+        "definition": {
+          "entityName": "Defect",
+          "schema": {
+            "$ref": "#/backend/entities/Defect"
+          },
+          "description": "Stores defect documents associated with a specific user. This path enforces ownership by the user, facilitating simple security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "defectId",
+              "description": "The unique identifier of the defect document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/defects/{defectId}/images/{imageId}",
+        "definition": {
+          "entityName": "Image",
+          "schema": {
+            "$ref": "#/backend/entities/Image"
+          },
+          "description": "Stores image documents associated with a specific defect.  This path extends ownership to images, which are owned by the User who owns the parent Defect.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "defectId",
+              "description": "The unique identifier of the defect document."
+            },
+            {
+              "name": "imageId",
+              "description": "The unique identifier of the image document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/reports/{reportId}",
+        "definition": {
+          "entityName": "Report",
+          "schema": {
+            "$ref": "#/backend/entities/Report"
+          },
+          "description": "Stores report documents.",
+          "params": [
+            {
+              "name": "reportId",
+              "description": "The unique identifier of the report document."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable system for the Defect Reporter Pro application, focusing on authorization independence and clear access control.  \n\n**Authorization Independence:** The structure avoids hierarchical authorization dependencies by using path-based ownership for user-related data. This eliminates the need for `get()` calls in security rules, enabling atomic operations and simplifying debugging.  The structure assumes that a `User` is assigned to resolve a `Defect`. Therefore, the Defect document is located within the User's document to facilitate authorization via path.\n\n**Structural Segregation:**  The structure maintains a clear separation of concerns by organizing data into distinct collections based on ownership.  User-owned data (defects and images) is stored under the respective `/users/{userId}` path, while top-level collections like `reports` store their data.\n\n**Access Modeling:** Path-based ownership is employed for `Defect` entities, ensuring that only the assigned `User` can create, read, update, and delete documents.  Images are structured similarly under the `defects` collection.\n\n**QAPs Support:** The structure supports secure `list` operations through path-based ownership. Rules can easily grant access to list defects and images under a specific user's path, ensuring that only authorized users can access the data.\n\n**Invariants:** The structure supports the integrity of ownership by enforcing path-based ownership. Timestamps (where used) can be enforced via rules. Denormalized data is minimized, but can be added as needed with corresponding rule enforcement."
+  }
+}
