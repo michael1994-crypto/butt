@@ -126,7 +126,7 @@ export default function ReportPage({ params }: { params: { id: string } }) {
                   <User className="h-5 w-5 flex-shrink-0 text-primary" />
                   <div>
                     <p className="font-semibold">Assignee</p>
-                    <p className="text-muted-foreground">{defect.assignee}</p>
+                    <p className="text-muted-foreground">{defect.assignee || 'Unassigned'}</p>
                   </div>
                 </div>
 

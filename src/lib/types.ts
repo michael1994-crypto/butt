@@ -6,7 +6,7 @@ export type Defect = {
   description: string;
   location: string;
   severity: Severity;
-  assignee: string;
+  assignee?: string;
   image: string;
   imageHint: string;
   status: 'Open' | 'In Progress' | 'Closed';

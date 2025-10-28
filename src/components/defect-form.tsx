@@ -54,11 +54,11 @@ import {
 } from '@/components/ui/alert-dialog';
 
 const defectSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  description: z.string().min(1, 'Description is required'),
+  title: z.string(),
+  description: z.string(),
   location: z.string().min(1, 'Location is required'),
   severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
-  assignee: z.string().min(1, 'Assignee is required'),
+  assignee: z.string().optional(),
   status: z.enum(['Open', 'In Progress', 'Closed']),
   image: z.string().optional(),
   categories: z.array(z.string()).optional(),
