@@ -1,24 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Bug, Plus, Trash2 } from 'lucide-react';
+import { Bug, Plus } from 'lucide-react';
 import type { Defect } from '@/lib/types';
 import { initialDefects } from '@/lib/data';
 import { DefectList } from '@/components/defect-list';
 import { DefectForm } from '@/components/defect-form';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 
 const newDefectPlaceholder: Defect = {
   id: 'new',
@@ -83,7 +72,6 @@ export function Dashboard() {
       setDefects(newDefects);
       setIsAddingNew(false);
       setSelectedDefectId(newDefect.id);
-      setFormKey(Date.now());
     } else if (selectedDefectId) {
       const updatedDefects = defects.map((d) =>
         d.id === selectedDefectId
@@ -91,8 +79,8 @@ export function Dashboard() {
           : d
       );
       setDefects(updatedDefects);
-      setFormKey(Date.now());
     }
+    setFormKey(Date.now());
   };
 
   const handleDelete = (id: string) => {
