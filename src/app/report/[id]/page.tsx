@@ -10,6 +10,8 @@ import {
   User,
   Tag,
   ClipboardList,
+  Mail,
+  Share,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -25,6 +27,12 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { SeverityBadge } from '@/components/severity-badge';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function ReportPage({ params }: { params: { id: string } }) {
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
@@ -35,7 +43,7 @@ export default function ReportPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     setReportGeneratedDate(format(new Date(), 'PPp'));
-    if(defect) {
+    if (defect) {
       setDefectReportedDate(format(defect.createdAt, 'PPP p'));
     }
   }, [defect]);
@@ -46,6 +54,15 @@ export default function ReportPage({ params }: { params: { id: string } }) {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleEmail = () => {
+    if (!defect) return;
+    const subject = `Defect Report: ${defect.title}`;
+    const body = `View the defect report here: ${window.location.href}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
   };
 
   return (
@@ -77,10 +94,24 @@ export default function ReportPage({ params }: { params: { id: string } }) {
             </div>
           </div>
           <div className="flex gap-2 no-print">
-            <Button onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save as PDF
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button>
+                  <Share className="mr-2 h-4 w-4" />
+                  Share
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handlePrint}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print / Save as PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleEmail}>
+                  <Mail className="mr-2 h-4 w-4" />
+                  Email Report
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
