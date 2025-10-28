@@ -17,7 +17,7 @@ import { DefectList } from '@/components/defect-list';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
-export function Dashboard({ children }: { children?: React.ReactNode }) {
+export function Dashboard() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -60,7 +60,7 @@ export function Dashboard({ children }: { children?: React.ReactNode }) {
       const blob = new Blob([backupData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-a.href = url;
+      a.href = url;
       a.download = `defects-backup-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
@@ -139,13 +139,11 @@ a.href = url;
         </div>
       </div>
        <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-        {children || (
-          <div className="m-auto flex flex-col items-center justify-center text-center">
-              <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
-              <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
-              <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
-          </div>
-        )}
+        <div className="m-auto flex flex-col items-center justify-center text-center">
+            <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
+            <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
+            <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
+        </div>
       </div>
     </div>
   );

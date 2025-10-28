@@ -12,7 +12,6 @@ import {
   User,
   FileText,
   Trash2,
-  ArrowLeft,
   Save,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -70,7 +69,7 @@ const emptyDefect: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'> = {
   title: '',
   description: '',
   location: '',
-severity: 'Medium',
+  severity: 'Medium',
   assignee: '',
   status: 'Open',
   image: '',
@@ -103,7 +102,7 @@ export function DefectForm({
     defect?.categories ?? []
   );
   const [formattedDate, setFormattedDate] = useState('');
-  
+
   const formValues = isAddingNew || !defect ? emptyDefect : defect;
 
   const {
@@ -175,14 +174,6 @@ export function DefectForm({
       className="space-y-6"
       key={formKey}
     >
-      <div className="flex items-center gap-4 mb-4">
-        <Button variant="outline" size="icon" onClick={onCancel}>
-          <ArrowLeft />
-        </Button>
-        <h1 className="font-headline text-2xl font-bold">
-          {isAddingNew ? 'Create New Defect' : 'Edit Defect'}
-        </h1>
-      </div>
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex justify-between items-start">

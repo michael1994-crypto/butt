@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useRouter, notFound, useParams } from 'next/navigation';
+import Link from 'next/link';
 import {
   doc,
   collection,
@@ -17,7 +18,8 @@ import {
 import type { Defect } from '@/lib/types';
 import { DefectForm } from '@/components/defect-form';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowLeft, ClipboardList } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function DefectPage() {
   const router = useRouter();
@@ -105,7 +107,7 @@ export default function DefectPage() {
   }
 
   // After loading, if it's not a new defect and we still have no data, then it's a 404.
-  if (!isAddingNew && !defectData) {
+  if (!isAddingNew && !defect) {
     notFound();
   }
 
@@ -120,12 +122,24 @@ export default function DefectPage() {
 
   // By this point, we are either adding a new defect, or we have the data for an existing one.
   return (
-    <DefectForm
-      defect={defect}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      isAddingNew={isAddingNew}
-      onDelete={handleDelete}
-    />
+    <div className="container mx-auto max-w-3xl">
+      <div className="flex items-center gap-4 mb-6">
+        <Button variant="outline" size="icon" asChild>
+          <Link href="/">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <h1 className="font-headline text-3xl font-bold">
+          {isAddingNew ? 'Create New Defect' : 'Edit Defect'}
+        </h1>
+      </div>
+      <DefectForm
+        defect={defect}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        isAddingNew={isAddingNew}
+        onDelete={handleDelete}
+      />
+    </div>
   );
 }
