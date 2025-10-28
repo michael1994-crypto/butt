@@ -20,6 +20,20 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
+const newDefectPlaceholder: Defect = {
+  id: 'new',
+  title: '',
+  description: '',
+  location: '',
+  severity: 'Medium',
+  assignee: '',
+  status: 'Open',
+  image: '',
+  imageHint: '',
+  createdAt: new Date(),
+  categories: [],
+};
+
 export function Dashboard() {
   const [defects, setDefects] = useState<Defect[]>(initialDefects);
   const [selectedDefectId, setSelectedDefectId] = useState<string | null>(
@@ -44,10 +58,10 @@ export function Dashboard() {
     setIsAddingNew(false);
     if (defects.length > 0 && !selectedDefectId) {
       setSelectedDefectId(defects[0].id);
-      setFormKey(Date.now());
     } else if (defects.length === 0) {
       setSelectedDefectId(null);
     }
+    setFormKey(Date.now());
   };
 
   const handleSave = (defectData: Omit<Defect, 'id' | 'createdAt'>) => {
@@ -95,7 +109,7 @@ export function Dashboard() {
   };
 
   const selectedDefect = isAddingNew
-    ? null
+    ? newDefectPlaceholder
     : defects.find((d) => d.id === selectedDefectId);
 
   return (
@@ -118,7 +132,7 @@ export function Dashboard() {
           onSelectDefect={handleSelectDefect}
         />
         <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-          {isAddingNew || selectedDefect ? (
+          {selectedDefect ? (
             <DefectForm
               key={formKey}
               defect={selectedDefect}
