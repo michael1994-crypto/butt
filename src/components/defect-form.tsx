@@ -187,13 +187,11 @@ export function DefectForm({
             </div>
             {!isAddingNew && defect && (
               <div className="flex items-center gap-2">
-                <Link href={`/report/${defect.id}`} passHref legacyBehavior>
-                  <Button variant="outline" size="sm" asChild>
-                    <a>
-                      <FileText className="mr-2 h-4 w-4" /> View Report
-                    </a>
-                  </Button>
-                </Link>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/report/${defect.id}`}>
+                    <FileText className="mr-2 h-4 w-4" /> View Report
+                  </Link>
+                </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="icon">
