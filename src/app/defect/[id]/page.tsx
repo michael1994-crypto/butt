@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useRouter, notFound, useParams } from 'next/navigation';
 import {
   doc,
@@ -11,7 +11,7 @@ import {
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import {
   addDocumentNonBlocking,
-mcupdateDocumentNonBlocking,
+  updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 import type { Defect } from '@/lib/types';

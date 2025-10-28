@@ -8,7 +8,6 @@ import type { Defect } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { SeverityBadge } from '@/components/severity-badge';
 import Image from 'next/image';
 
