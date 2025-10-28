@@ -11,7 +11,7 @@ import {
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import {
   addDocumentNonBlocking,
-  updateDocumentNonBlocking,
+mcupdateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 import type { Defect } from '@/lib/types';
@@ -22,7 +22,7 @@ import { Loader2 } from 'lucide-react';
 export default function DefectPage() {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const params = useParams<{ id: string }>();
   const id = params.id;
   const isAddingNew = id === 'new';
@@ -37,7 +37,7 @@ export default function DefectPage() {
 
   const {
     data: defectData,
-    isLoading,
+    isLoading: isDefectLoading,
     error,
   } = useDoc<Omit<Defect, 'id'>>(defectDocRef);
 
@@ -46,12 +46,14 @@ export default function DefectPage() {
     return {
       id: defectDocRef?.id, // Make sure to add the id
       ...defectData,
-      createdAtDate: defectData.createdAt ? defectData.createdAt.toDate() : new Date(),
+      createdAtDate: defectData.createdAt
+        ? defectData.createdAt.toDate()
+        : new Date(),
     };
   }, [defectData, defectDocRef]);
 
   const handleSave = (
-    defectData: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'>
+    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'>
   ) => {
     if (!firestore || !user) return;
     const collectionRef = collection(firestore, 'users', user.uid, 'defects');
@@ -61,24 +63,20 @@ export default function DefectPage() {
         (i) => i.id === 'new-defect-placeholder'
       );
       const newDefect = {
-        ...defectData,
+        ...data,
         createdAt: serverTimestamp() as Timestamp,
-        image: defectData.image || (placeholder?.imageUrl ?? ''),
-        imageHint: defectData.image
+        image: data.image || (placeholder?.imageUrl ?? ''),
+        imageHint: data.image
           ? 'custom image'
           : placeholder?.imageHint ?? 'construction tools',
       };
       addDocumentNonBlocking(collectionRef, newDefect).then((docRef) => {
-        if (docRef) {
-          router.push(`/defect/${docRef.id}`);
-        } else {
-          router.push('/');
-        }
+        router.push('/');
       });
     } else if (defect) {
       const docRef = doc(collectionRef, id);
-      updateDocumentNonBlocking(docRef, defectData);
-      // No navigation needed for autosave
+      updateDocumentNonBlocking(docRef, data);
+      router.push('/');
     }
   };
 
@@ -94,8 +92,11 @@ export default function DefectPage() {
     router.push('/');
   };
 
-  // Show loader only when fetching an existing defect
-  if (!isAddingNew && isLoading) {
+  // Determine the overall loading state
+  const isLoading = isUserLoading || (!isAddingNew && isDefectLoading);
+
+  // Show a loader while user or defect data is being fetched.
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -103,21 +104,21 @@ export default function DefectPage() {
     );
   }
 
-  // Show error if fetching failed for an existing defect
-  if (!isAddingNew && error) {
-     return (
+  // After loading, if it's not a new defect and we still have no data, then it's a 404.
+  if (!isAddingNew && !defectData) {
+    notFound();
+  }
+
+  // Show an error message if fetching the defect failed.
+  if (error) {
+    return (
       <div className="flex h-full items-center justify-center text-destructive">
         <p>Error loading defect: {error.message}</p>
       </div>
     );
   }
-  
-  // Show 404 if it's not a new defect and no data was found
-  if (!isAddingNew && !defectData) {
-    notFound();
-  }
 
-
+  // By this point, we are either adding a new defect, or we have the data for an existing one.
   return (
     <DefectForm
       defect={defect}
