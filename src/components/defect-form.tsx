@@ -1,0 +1,330 @@
+'use client';
+
+import { useEffect, useState, useTransition } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import Link from 'next/link';
+import {
+  Loader2,
+  MapPin,
+  Sparkles,
+  User,
+  FileText,
+  FileUp,
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+import type { Defect, Severity } from '@/lib/types';
+import { getSummaryForDescription } from '@/app/actions';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { ImageUpload } from '@/components/image-upload';
+import { Badge } from '@/components/ui/badge';
+import { SeverityBadge } from './severity-badge';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+
+const defectSchema = z.object({
+  title: z.string().min(5, 'Title must be at least 5 characters'),
+  description: z.string().min(10, 'Description must be at least 10 characters'),
+  location: z.string().min(3, 'Location is required'),
+  severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
+  assignee: z.string().min(2, 'Assignee is required'),
+  status: z.enum(['Open', 'In Progress', 'Closed']),
+  image: z.string().optional(),
+  categories: z.array(z.string()).optional(),
+});
+
+type DefectFormData = z.infer<typeof defectSchema>;
+
+interface DefectFormProps {
+  defect: Defect | null;
+  onSave: (data: Omit<Defect, 'id' | 'createdAt' | 'imageHint'>) => void;
+  onCancel: () => void;
+  isAddingNew: boolean;
+}
+
+export function DefectForm({
+  defect,
+  onSave,
+  onCancel,
+  isAddingNew,
+}: DefectFormProps) {
+  const [isSummarizing, startTransition] = useTransition();
+  const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    defect?.image ?? null
+  );
+  const [suggestedCategories, setSuggestedCategories] = useState<string[]>(
+    defect?.categories ?? []
+  );
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    getValues,
+    reset,
+    formState: { errors, isDirty },
+  } = useForm<DefectFormData>({
+    resolver: zodResolver(defectSchema),
+    defaultValues: {
+      title: defect?.title || '',
+      description: defect?.description || '',
+      location: defect?.location || '',
+      severity: defect?.severity || 'Medium',
+      assignee: defect?.assignee || '',
+      status: defect?.status || 'Open',
+      image: defect?.image || '',
+      categories: defect?.categories || [],
+    },
+  });
+
+  useEffect(() => {
+    reset({
+      title: defect?.title || '',
+      description: defect?.description || '',
+      location: defect?.location || '',
+      severity: defect?.severity || 'Medium',
+      assignee: defect?.assignee || '',
+      status: defect?.status || 'Open',
+      image: defect?.image || '',
+      categories: defect?.categories || [],
+    });
+    setImagePreview(defect?.image ?? null);
+    setSuggestedCategories(defect?.categories ?? []);
+  }, [defect, reset]);
+
+  const handleSummarize = () => {
+    const description = getValues('description');
+    startTransition(async () => {
+      const result = await getSummaryForDescription(description);
+      if (result.error) {
+        toast({
+          variant: 'destructive',
+          title: 'Summarization Failed',
+          description: result.error,
+        });
+      } else if (result.summary) {
+        setValue('description', result.summary, { shouldDirty: true });
+        setSuggestedCategories(result.categories || []);
+        toast({
+          title: 'Description Summarized!',
+          description: 'The defect description has been updated with an AI summary.',
+        });
+      }
+    });
+  };
+
+  const processSubmit = (data: DefectFormData) => {
+    onSave({ ...data, image: imagePreview || '' });
+    toast({
+      title: `Defect ${isAddingNew ? 'Created' : 'Updated'}`,
+      description: `Defect "${data.title}" has been saved successfully.`,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6">
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="font-headline text-2xl">
+                {isAddingNew ? 'Create New Defect' : 'Defect Details'}
+              </CardTitle>
+              {!isAddingNew && defect && (
+                <CardDescription className="mt-1">
+                  ID: {defect.id} &middot; Reported on{' '}
+                  {format(defect.createdAt, 'PP')}
+                </CardDescription>
+              )}
+            </div>
+            {!isAddingNew && defect && (
+              <Link href={`/report/${defect.id}`} passHref legacyBehavior>
+                <Button variant="outline" size="sm" asChild>
+                  <a><FileText className="mr-2 h-4 w-4" /> View Report</a>
+                </Button>
+              </Link>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <ImageUpload
+            onImageSelect={(dataUrl) => {
+              setImagePreview(dataUrl);
+              setValue('image', dataUrl, { shouldDirty: true });
+            }}
+            initialImage={imagePreview}
+          />
+          
+          <div>
+            <Label htmlFor="title">Title</Label>
+            <Input id="title" {...register('title')} />
+            {errors.title && (
+              <p className="mt-1 text-sm text-destructive">
+                {errors.title.message}
+              </p>
+            )}
+          </div>
+
+          <div className="relative">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              {...register('description')}
+              rows={6}
+              className="pr-12"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-7 text-accent hover:text-accent"
+              onClick={handleSummarize}
+              disabled={isSummarizing}
+              aria-label="Summarize with AI"
+            >
+              {isSummarizing ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Sparkles className="h-5 w-5" />
+              )}
+            </Button>
+            {errors.description && (
+              <p className="mt-1 text-sm text-destructive">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          {suggestedCategories.length > 0 && (
+            <div>
+              <Label>Suggested Categories</Label>
+              <div className="flex flex-wrap gap-2 pt-2">
+                {suggestedCategories.map((cat, i) => (
+                  <Badge key={i} variant="secondary">
+                    {cat}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="location">Location</Label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input id="location" {...register('location')} className="pl-9" />
+              </div>
+              {errors.location && (
+                <p className="mt-1 text-sm text-destructive">
+                  {errors.location.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="assignee">Assignee</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input id="assignee" {...register('assignee')} className="pl-9" />
+              </div>
+              {errors.assignee && (
+                <p className="mt-1 text-sm text-destructive">
+                  {errors.assignee.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div>
+              <Label>Severity</Label>
+              <Controller
+                name="severity"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select severity" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Low">
+                        <SeverityBadge severity="Low" />
+                      </SelectItem>
+                      <SelectItem value="Medium">
+                        <SeverityBadge severity="Medium" />
+                      </SelectItem>
+                      <SelectItem value="High">
+                        <SeverityBadge severity="High" />
+                      </SelectItem>
+                      <SelectItem value="Critical">
+                        <SeverityBadge severity="Critical" />
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            <div>
+              <Label>Status</Label>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Open">Open</SelectItem>
+                      <SelectItem value="In Progress">In Progress</SelectItem>
+                      <SelectItem value="Closed">Closed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter className="flex justify-end gap-2">
+          {isAddingNew && (
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={!isDirty}>
+            {isAddingNew ? 'Create Defect' : 'Save Changes'}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}

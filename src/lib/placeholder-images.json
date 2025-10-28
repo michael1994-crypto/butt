@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "cracked-wall",
+      "description": "A long crack running down a white-painted interior wall.",
+      "imageUrl": "https://images.unsplash.com/photo-1668079254925-42ab083d11b6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjcmFja2VkJTIwd2FsbHxlbnwwfHx8fDE3NjE2NDU5MjV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cracked wall"
+    },
+    {
+      "id": "leaking-pipe",
+      "description": "Water dripping from a rusty pipe under a sink.",
+      "imageUrl": "https://images.unsplash.com/photo-1613690168541-992f5e5d9ae0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxsZWFraW5nJTIwcGlwZXxlbnwwfHx8fDE3NjE1NTg3MDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "leaking pipe"
+    },
+    {
+      "id": "faulty-wiring",
+      "description": "Exposed and tangled electrical wires in a junction box.",
+      "imageUrl": "https://images.unsplash.com/photo-1759052863019-667ba771b6f6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxleHBvc2VkJTIwd2lyZXN8ZW58MHx8fHwxNzYxNjQ1OTI1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "exposed wires"
+    },
+    {
+      "id": "broken-tile",
+      "description": "A shattered ceramic floor tile in a kitchen.",
+      "imageUrl": "https://images.unsplash.com/photo-1739175680020-4226ae9e55f4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxicm9rZW4lMjB0aWxlfGVufDB8fHx8MTc2MTY0NTkyNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "broken tile"
+    },
+    {
+      "id": "new-defect-placeholder",
+      "description": "Placeholder for a new defect image.",
+      "imageUrl": "https://images.unsplash.com/photo-1426927308491-6380b6a9936f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Y29uc3RydWN0aW9uJTIwdG9vbHN8ZW58MHx8fHwxNzYxNjQ1OTI1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "construction tools"
+    }
+  ]
 }
