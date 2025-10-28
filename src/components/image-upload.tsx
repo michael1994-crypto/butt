@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, type DragEvent } from 'react';
+import { useState, useRef, type DragEvent, useEffect } from 'react';
 import Image from 'next/image';
 import { FileUp, Upload } from 'lucide-react';
 
@@ -17,6 +17,10 @@ export function ImageUpload({ onImageSelect, initialImage }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(initialImage);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setImagePreview(initialImage);
+  }, [initialImage]);
 
   const handleFile = (file: File) => {
     if (file && file.type.startsWith('image/')) {

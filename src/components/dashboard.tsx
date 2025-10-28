@@ -104,6 +104,7 @@ export function Dashboard() {
         setSelectedDefectId(newDefects[0].id);
       } else {
         setSelectedDefectId(null);
+        setIsAddingNew(false);
       }
     }
   };
@@ -132,10 +133,10 @@ export function Dashboard() {
           onSelectDefect={handleSelectDefect}
         />
         <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-          {selectedDefect ? (
+          {selectedDefect || isAddingNew ? (
             <DefectForm
               key={formKey}
-              defect={selectedDefect}
+              defect={selectedDefect ?? newDefectPlaceholder}
               onSave={handleSave}
               onCancel={handleCancel}
               isAddingNew={isAddingNew}
