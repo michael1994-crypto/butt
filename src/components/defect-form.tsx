@@ -54,11 +54,11 @@ import {
 } from '@/components/ui/alert-dialog';
 
 const defectSchema = z.object({
-  title: z.string().min(5, 'Title must be at least 5 characters'),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
-  location: z.string().min(3, 'Location is required'),
+  title: z.string().min(1, 'Title is required'),
+  description: z.string().min(1, 'Description is required'),
+  location: z.string().min(1, 'Location is required'),
   severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
-  assignee: z.string().min(2, 'Assignee is required'),
+  assignee: z.string().min(1, 'Assignee is required'),
   status: z.enum(['Open', 'In Progress', 'Closed']),
   image: z.string().optional(),
   categories: z.array(z.string()).optional(),
@@ -125,7 +125,10 @@ export function DefectForm({
     setSuggestedCategories(currentValues.categories ?? []);
     
     if (defect && !isAddingNew) {
-      setFormattedDate(format(defect.createdAt, 'PP'));
+      const date = defect.createdAt;
+      if (date) {
+        setFormattedDate(format(date, 'PP'));
+      }
     } else {
       setFormattedDate('');
     }
