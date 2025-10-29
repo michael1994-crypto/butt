@@ -6,24 +6,26 @@ import {
   deleteDoc,
   collection,
   doc,
+  getFirestore,
   serverTimestamp,
-  Firestore,
+  type Firestore,
   Timestamp,
 } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import { getSdks } from '@/firebase'; // Using client SDK
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
-import { getFirestore } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-// This function initializes a CLIENT-SIDE firestore instance for server actions
-// This is necessary to avoid conflicts with the admin SDK in Next.js
-function getClientFirestore() {
-  // Check if the 'server-action-app' is already initialized
-  const serverApp = getSdks(initializeApp(firebaseConfig, 'server-action-app')).firebaseApp;
-  return getFirestore(serverApp);
+// This function initializes a CLIENT-SIDE firestore instance for server actions.
+// It ensures that a separate Firebase app instance is used for server-side operations
+// to avoid conflicts with the main client-side app.
+function getClientFirestore(): Firestore {
+  const appName = 'server-action-app';
+  // Check if the app is already initialized.
+  const existingApp = getApps().find(app => app.name === appName);
+  const firebaseApp: FirebaseApp = existingApp || initializeApp(firebaseConfig, appName);
+  return getFirestore(firebaseApp);
 }
 
 const firestore = getClientFirestore();
