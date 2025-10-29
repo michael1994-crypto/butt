@@ -83,7 +83,8 @@ function useReports() {
   );
   
   const reportsQuery = useMemoFirebase(
-    () => (reportsCollectionRef && user?.uid ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
+    // REMOVED ORDER BY to simplify query for security rules
+    () => (reportsCollectionRef && user?.uid ? query(reportsCollectionRef, where('ownerId', '==', user?.uid)) : null),
     [reportsCollectionRef, user?.uid]
   );
 
@@ -232,10 +233,14 @@ export function Dashboard() {
   };
 
   const reportsWithDate = useMemo(() =>
-    reports?.map((r) => ({
-      ...r,
-      generationDateDate: r.generationDate ? (r.generationDate as Timestamp).toDate() : new Date(),
-    })) || [], [reports]);
+    (reports || [])
+      .map((r) => ({
+        ...r,
+        generationDateDate: r.generationDate ? (r.generationDate as Timestamp).toDate() : new Date(),
+      }))
+      // Sort on the client side
+      .sort((a, b) => b.generationDateDate.getTime() - a.generationDateDate.getTime()), 
+  [reports]);
 
   if (reportsLoading) {
     return (
