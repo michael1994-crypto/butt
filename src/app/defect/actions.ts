@@ -1,19 +1,12 @@
 'use server';
 
-import { initializeFirebase } from '@/firebase';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  updateDoc,
-} from 'firebase/firestore';
+import { getAdminFirestore } from '@/firebase/admin';
 import { revalidatePath } from 'next/cache';
+import { FieldValue } from 'firebase-admin/firestore';
 
 // This function needs to initialize firebase since it is a server action
 // and is not part of the react component tree.
-const { firestore } = initializeFirebase();
+const firestore = getAdminFirestore();
 
 export async function saveDefect(
   userId: string,
@@ -22,17 +15,17 @@ export async function saveDefect(
 ) {
   try {
     if (defectId) {
-      const defectRef = doc(firestore, 'users', userId, 'defects', defectId);
-      await updateDoc(defectRef, {
+      const defectRef = firestore.collection('users').doc(userId).collection('defects').doc(defectId);
+      await defectRef.update({
         ...data,
-        updatedAt: serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     } else {
-      const defectsRef = collection(firestore, 'users', userId, 'defects');
-      await addDoc(defectsRef, {
+      const defectsRef = firestore.collection('users').doc(userId).collection('defects');
+      await defectsRef.add({
         ...data,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     }
     revalidatePath('/'); // Revalidate the homepage to show the new/updated defect
@@ -48,8 +41,8 @@ export async function saveDefect(
 
 export async function deleteDefect(userId: string, defectId: string) {
   try {
-    const defectRef = doc(firestore, 'users', userId, 'defects', defectId);
-    await deleteDoc(defectRef);
+    const defectRef = firestore.collection('users').doc(userId).collection('defects').doc(defectId);
+    await defectRef.delete();
     revalidatePath('/');
     return { success: true };
   } catch (error) {
