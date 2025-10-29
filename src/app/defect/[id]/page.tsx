@@ -102,10 +102,12 @@ function DefectEditor({
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="ml-2">Loading defect...</p>
       </div>
     );
   }
 
+  // After loading, if it's not a new defect and we still have no data, then it's a 404.
   if (!isAddingNew && !defect) {
     notFound();
   }
@@ -151,20 +153,22 @@ export default function DefectPage() {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
+         <p className="ml-2">Authenticating...</p>
       </div>
     );
   }
   
+  // If user is not logged in and we are not creating a new defect,
+  // we can't show anything. A redirect might be happening.
   if (!user && !isAddingNew) {
-    // If not adding new and user is not loaded (or null), it might be an auth redirect is happening.
-    // Or it might be a direct link access without being logged in.
-    // Showing a loader is safer than a premature 404.
      return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="ml-2">Waiting for user session...</p>
       </div>
     );
   }
 
+  // We have a user (or we are creating a new defect), so we can render the editor.
   return <DefectEditor id={id} isAddingNew={isAddingNew} user={user} />;
 }
