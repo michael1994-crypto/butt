@@ -58,16 +58,66 @@ import { WithId } from '@/firebase/firestore/use-collection';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { errorEmitter } from '@/firebase/error-emitter';
 
+// Custom hook to fetch defects
+function useDefects() {
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const [defects, setDefects] = useState<WithId<Omit<Defect, 'id'>>[] | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  const defectsCollection = useMemoFirebase(
+    () =>
+      user && firestore
+        ? collection(firestore, 'users', user.uid, 'defects')
+        : null,
+    [user, firestore]
+  );
+
+  useEffect(() => {
+    if (!defectsCollection) {
+      setIsLoading(false);
+      setDefects([]);
+      return;
+    }
+
+    setIsLoading(true);
+    const unsubscribe = onSnapshot(
+      defectsCollection,
+      (snapshot: QuerySnapshot<DocumentData>) => {
+        const results: WithId<Omit<Defect, 'id'>>[] = [];
+        snapshot.forEach((doc) => {
+          results.push({ ...(doc.data() as Omit<Defect, 'id'>), id: doc.id });
+        });
+        setDefects(results);
+        setIsLoading(false);
+      },
+      (err: FirestoreError) => {
+        const permissionError = new FirestorePermissionError({
+          path: defectsCollection.path,
+          operation: 'list',
+        });
+        setError(permissionError);
+        setIsLoading(false);
+        errorEmitter.emit('permission-error', permissionError);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [defectsCollection]);
+
+  return { defects, isLoading, error };
+}
+
+
 export function Dashboard() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-
-  const [defects, setDefects] = useState<WithId<Omit<Defect, 'id'>>[] | null>(null);
-  const [defectsLoading, setDefectsLoading] = useState(true);
-  const [defectsError, setDefectsError] = useState<Error | null>(null);
+  
+  const { defects, isLoading: defectsLoading, error: defectsError } = useDefects();
 
   const defectsCollection = useMemoFirebase(
     () =>
@@ -84,36 +134,6 @@ export function Dashboard() {
       initiateAnonymousSignIn(auth);
     }
   }, [user, isUserLoading, auth]);
-
-  useEffect(() => {
-    if (defectsCollection) {
-      setDefectsLoading(true);
-      const unsubscribe = onSnapshot(
-        defectsCollection,
-        (snapshot: QuerySnapshot<DocumentData>) => {
-          const results: WithId<Omit<Defect, 'id'>>[] = [];
-          snapshot.forEach((doc) => {
-            results.push({ ...(doc.data() as Omit<Defect, 'id'>), id: doc.id });
-          });
-          setDefects(results);
-          setDefectsLoading(false);
-        },
-        (error: FirestoreError) => {
-          const permissionError = new FirestorePermissionError({
-            path: defectsCollection.path,
-            operation: 'list',
-          });
-          setDefectsError(permissionError);
-          setDefectsLoading(false);
-          errorEmitter.emit('permission-error', permissionError);
-        }
-      );
-      return () => unsubscribe();
-    } else {
-        setDefects([]);
-        setDefectsLoading(false);
-    }
-  }, [defectsCollection]);
 
   const handleBackup = () => {
     if (!defects) return;
