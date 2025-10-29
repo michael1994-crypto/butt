@@ -14,6 +14,7 @@ import {
   Home,
   MoreVertical,
   Pencil,
+  Printer,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -42,6 +43,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
@@ -261,8 +263,7 @@ export default function ReportPage() {
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
           </div>
-          <div className="flex w-full sm:w-auto gap-2 no-print">
-            <Button onClick={handlePrint} className="w-full sm:w-auto">Print / Save as PDF</Button>
+          <div className="no-print">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon">
@@ -270,6 +271,11 @@ export default function ReportPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handlePrint}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print / Save as PDF
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                    <Link href={`/report/${id}/edit`}>
                     <Pencil className="mr-2 h-4 w-4" />
