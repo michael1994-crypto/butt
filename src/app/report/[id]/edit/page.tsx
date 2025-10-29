@@ -222,7 +222,7 @@ function ReportEditor() {
         <div>
           {isReportNameEditing ? (
              <div className="flex gap-2 items-center">
-                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="text-2xl font-bold font-headline h-11" onKeyDown={(e) => e.key === 'Enter' && handleSaveReportName()} />
+                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="font-headline text-3xl font-bold h-12 w-full max-w-md" onKeyDown={(e) => e.key === 'Enter' && handleSaveReportName()} />
                 <Button onClick={handleSaveReportName} size="icon"><Save className="h-4 w-4" /></Button>
                 <Button variant="ghost" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>Cancel</Button>
              </div>
@@ -263,6 +263,7 @@ function ReportEditor() {
                 </DropdownMenuItem>
                  <DropdownMenuItem
                   onClick={() => {
+                    if (!reportData) return;
                     const subject = encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
                     );
