@@ -24,6 +24,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { SeverityBadge } from '@/components/severity-badge';
 import { Input } from '@/components/ui/input';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 function ReportEditor() {
   const { id: reportId } = useParams<{ id: string }>();
@@ -78,94 +81,101 @@ function ReportEditor() {
     return defects.find(d => d.id === selectedDefectId) || null;
   }, [selectedDefectId, defects]);
 
-  const handleSaveDefect = async (
+  const handleSaveDefect = (
     data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint' | 'reportId' | 'updatedAt'>,
     defectId?: string
   ) => {
-    if (!user || !firestore || !reportId) return;
+    if (!user || !firestore || !reportId || !reportDocRef) return;
 
     setIsSaving(true);
     
-    try {
-      const batch = writeBatch(firestore);
-      let newDefectId = defectId;
+    const batch = writeBatch(firestore);
+    let newDefectId = defectId;
+    let operationType: 'create' | 'update' = 'update';
+    
+    const defectData: Omit<Defect, 'id' | 'createdAtDate'> = {
+        ...data,
+        reportId: reportId,
+        updatedAt: Timestamp.now(),
+        createdAt: selectedDefect?.createdAt || Timestamp.now(),
+    };
 
-      if (defectId) {
+    let defectDocRef;
+    if (defectId) {
         // Update existing defect
-        const defectDocRef = doc(firestore, 'users', user.uid, 'defects', defectId);
-        batch.set(defectDocRef, { ...data, updatedAt: Timestamp.now() }, { merge: true });
-      } else {
+        defectDocRef = doc(firestore, 'users', user.uid, 'defects', defectId);
+        batch.set(defectDocRef, defectData, { merge: true });
+    } else {
         // Create new defect
-        const newDefectRef = doc(collection(firestore, 'users', user.uid, 'defects'));
-        newDefectId = newDefectRef.id;
-        batch.set(newDefectRef, {
-          ...data,
-          reportId: reportId,
-          createdAt: Timestamp.now(),
-          updatedAt: Timestamp.now(),
-        });
-      }
-      
-      // Update report's defectIds array
-      if (reportDocRef && newDefectId && !reportData?.defectIds.includes(newDefectId)) {
+        operationType = 'create';
+        const newRef = doc(collection(firestore, 'users', user.uid, 'defects'));
+        newDefectId = newRef.id;
+        defectDocRef = newRef;
+        batch.set(defectDocRef, { ...defectData, createdAt: Timestamp.now() });
+    }
+    
+    // Update report's defectIds array
+    if (newDefectId && !reportData?.defectIds.includes(newDefectId)) {
         const updatedDefectIds = [...(reportData?.defectIds || []), newDefectId];
         batch.update(reportDocRef, { defectIds: updatedDefectIds });
-      }
-
-      await batch.commit();
-
-      toast({
-        title: `Defect ${defectId ? 'updated' : 'added'}!`,
-      });
-      setSelectedDefectId(null);
-    } catch (e) {
-      console.error("Error saving defect:", e);
-      toast({
-        variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: e instanceof Error ? e.message : 'Could not save defect.',
-      });
-    } finally {
-      setIsSaving(false);
     }
+
+    batch.commit().then(() => {
+        toast({
+            title: `Defect ${defectId ? 'updated' : 'added'}!`,
+        });
+        setSelectedDefectId(null);
+    }).catch(async (serverError) => {
+        if(defectDocRef) {
+            const permissionError = new FirestorePermissionError({
+                path: defectDocRef.path,
+                operation: operationType,
+                requestResourceData: defectData
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
+    }).finally(() => {
+        setIsSaving(false);
+    });
   };
 
-  const handleDeleteDefect = async (defectId: string) => {
+  const handleDeleteDefect = (defectId: string) => {
     if (!user || !firestore || !reportDocRef) return;
-    try {
-      const batch = writeBatch(firestore);
-      const defectRefToDelete = doc(firestore, 'users', user.uid, 'defects', defectId);
-      batch.delete(defectRefToDelete);
+    const batch = writeBatch(firestore);
+    const defectRefToDelete = doc(firestore, 'users', user.uid, 'defects', defectId);
+    batch.delete(defectRefToDelete);
 
-      // Remove from report's defectIds array
-      const updatedDefectIds = reportData?.defectIds.filter(id => id !== defectId);
-      batch.update(reportDocRef, { defectIds: updatedDefectIds });
-      
-      await batch.commit();
-
-      toast({
-        title: 'Defect Deleted',
-      });
-      setSelectedDefectId(null);
-    } catch (e) {
-      console.error("Error deleting defect:", e);
-      toast({
-        variant: 'destructive',
-        title: 'Error Deleting',
-        description: e instanceof Error ? e.message : 'Could not delete defect.',
-      });
-    }
+    // Remove from report's defectIds array
+    const updatedDefectIds = reportData?.defectIds.filter(id => id !== defectId);
+    batch.update(reportDocRef, { defectIds: updatedDefectIds });
+    
+    batch.commit().then(() => {
+        toast({
+            title: 'Defect Deleted',
+        });
+        setSelectedDefectId(null);
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: defectRefToDelete.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
   
   const handleSaveReportName = async () => {
     if (!reportDocRef) return;
-    try {
-      await setDoc(reportDocRef, { reportName }, { merge: true });
-      toast({ title: 'Report name updated!' });
-      setIsReportNameEditing(false);
-    } catch (e) {
-       toast({ variant: 'destructive', title: 'Error saving name' });
-    }
+    setDoc(reportDocRef, { reportName }, { merge: true }).then(() => {
+        toast({ title: 'Report name updated!' });
+        setIsReportNameEditing(false);
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: reportDocRef.path,
+            operation: 'update',
+            requestResourceData: { reportName }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
 

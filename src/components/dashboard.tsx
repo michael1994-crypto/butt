@@ -37,6 +37,7 @@ import {
   doc,
   setDoc,
   addDoc,
+  where,
 } from 'firebase/firestore';
 import type { Defect, Report } from '@/lib/types';
 import { ReportList } from '@/components/report-list';
@@ -64,6 +65,9 @@ import { useToast } from '@/hooks/use-toast';
 import { WithId } from '@/firebase/firestore/use-collection';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { signOut } from 'firebase/auth';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 // Custom hook to fetch reports
 function useReports() {
@@ -133,27 +137,7 @@ export function Dashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreateReport = async () => {
-    if (!user || !firestore) return;
-    setIsCreatingReport(true);
-    try {
-      const reportsCollection = collection(firestore, 'reports');
-      const newReport: Omit<Report, 'id'> = {
-        reportName: `New Report - ${new Date().toLocaleDateString()}`,
-        generationDate: Timestamp.now(),
-        defectIds: [],
-        ownerId: user.uid,
-      };
-      const docRef = await addDoc(reportsCollection, newReport);
-      router.push(`/report/${docRef.id}/edit`);
-    } catch (e) {
-      console.error("Error creating report:", e);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not create a new report.',
-      });
-      setIsCreatingReport(false);
-    }
+    router.push('/report/new');
   };
 
 
@@ -168,7 +152,6 @@ export function Dashboard() {
   };
 
   const handleClearAll = async () => {
-    // This would need to be updated to clear reports and their defects
      if (!firestore || !user) return;
     try {
       const reportsSnapshot = await getDocs(query(collection(firestore, 'reports'), where('ownerId', '==', user.uid)));
@@ -217,22 +200,21 @@ export function Dashboard() {
       });
       return;
     }
-    try {
-      const userRef = doc(firestore, 'users', user.uid);
-      await setDoc(userRef, { subscriptionStatus: 'unpaid' }, { merge: true });
-      toast({
-        title: 'Subscription Reset',
-        description: 'Your account has been reset. You can now test the payment flow again.',
-      });
-      // The AuthGuard will automatically redirect to /subscribe
-    } catch (error) {
-      console.error('Error resetting subscription:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not reset subscription. Please try again.',
-      });
-    }
+    const userRef = doc(firestore, 'users', user.uid);
+    setDoc(userRef, { subscriptionStatus: 'unpaid' }, { merge: true }).then(() => {
+        toast({
+            title: 'Subscription Reset',
+            description: 'Your account has been reset. You can now test the payment flow again.',
+        });
+        // The AuthGuard will automatically redirect to /subscribe
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'update',
+            requestResourceData: { subscriptionStatus: 'unpaid' }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   const reportsWithDate = useMemo(() =>
