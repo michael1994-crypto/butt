@@ -68,15 +68,14 @@ function useDefects() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const defectsQuery = useMemoFirebase(
-    () =>
-      user && firestore
-        ? query(
-            collection(firestore, 'users', user.uid, 'defects'),
-            orderBy('createdAt', 'desc')
-          )
-        : null,
+  const defectsCollectionRef = useMemoFirebase(
+    () => (user && firestore ? collection(firestore, 'users', user.uid, 'defects') : null),
     [user, firestore]
+  );
+  
+  const defectsQuery = useMemoFirebase(
+    () => (defectsCollectionRef ? query(defectsCollectionRef, orderBy('createdAt', 'desc')) : null),
+    [defectsCollectionRef]
   );
 
   useEffect(() => {
@@ -98,8 +97,10 @@ function useDefects() {
         setIsLoading(false);
       },
       (err: FirestoreError) => {
+        // Use the stable collection path from the collection reference
+        const path = defectsCollectionRef ? defectsCollectionRef.path : 'unknown_path';
         const permissionError = new FirestorePermissionError({
-          path: (defectsQuery as any)._query.path.canonicalString(),
+          path: path,
           operation: 'list',
         });
         setError(permissionError);
@@ -109,7 +110,7 @@ function useDefects() {
     );
 
     return () => unsubscribe();
-  }, [defectsQuery]);
+  }, [defectsQuery, defectsCollectionRef]);
 
   return { defects, isLoading, error };
 }
@@ -311,3 +312,4 @@ export function Dashboard() {
   );
 
     
+}
