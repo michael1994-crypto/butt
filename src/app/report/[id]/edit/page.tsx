@@ -192,6 +192,13 @@ function ReportEditor() {
     });
   };
 
+  const handleEmail = () => {
+    if (!reportData) return;
+    const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
+    const body = encodeURIComponent(`Link to report: ${pageUrl}`);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
 
   if (isReportLoading || areDefectsLoading) {
     return (
@@ -261,16 +268,15 @@ function ReportEditor() {
          <Button onClick={() => setSelectedDefectId('new')}>
             <Plus className="mr-2 h-4 w-4" /> Add Defect
         </Button>
-        <a href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <Link href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
           <File className="mr-2 h-4 w-4" /> Preview
-        </a>
-         <a href={`mailto:?subject=${encodeURIComponent(`Defect Report: ${reportData.reportName}`)}&body=${encodeURIComponent(`Link to report: ${pageUrl}`)}`} className={cn(buttonVariants({ variant: 'outline' }))}>
-              <Mail className="mr-2 h-4 w-4" />
-              Email Report
-         </a>
-         <a href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
+        </Link>
+         <Button variant="outline" onClick={handleEmail}>
+            <Mail className="mr-2 h-4 w-4" /> Email Report
+         </Button>
+         <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
             <Home className="mr-2 h-4 w-4" /> Dashboard
-         </a>
+         </Link>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

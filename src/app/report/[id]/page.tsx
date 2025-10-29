@@ -208,6 +208,18 @@ export default function ReportPage() {
     }
   }, [reportData]);
 
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleEmail = () => {
+    if (!reportData) return;
+    const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
+    const body = encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
+
   const isLoading = isReportLoading || areDefectsLoading;
   const error = reportError || defectsError;
 
@@ -264,18 +276,18 @@ export default function ReportPage() {
         </header>
 
         <div className="no-print my-6 flex flex-wrap items-center gap-2 px-6">
-            <a href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
+            <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
               <Pencil className="mr-2 h-4 w-4" /> Edit Report
-            </a>
-            <a href={`mailto:?subject=${encodeURIComponent(`Defect Report: ${reportData.reportName}`)}&body=${encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`)}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+            </Link>
+            <Button variant="outline" onClick={handleEmail}>
               <Mail className="mr-2 h-4 w-4" /> Email Report
-            </a>
-            <button onClick={() => window.print()} className={cn(buttonVariants({ variant: 'outline' }))}>
+            </Button>
+            <Button variant="outline" onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
-            </button>
-            <a href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
+            </Button>
+            <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
               <Home className="mr-2 h-4 w-4" /> Dashboard
-            </a>
+            </Link>
         </div>
 
 
