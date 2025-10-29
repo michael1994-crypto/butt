@@ -51,7 +51,11 @@ export async function saveDefect(
           updatedAt: Timestamp.now(),
         },
         { merge: true }
-      ).catch(async (serverError) => {
+      )
+      .then(() => {
+        revalidatePath('/'); // Revalidate after successful write
+      })
+      .catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
           path: defectRef.path,
           operation: 'update',
@@ -66,7 +70,11 @@ export async function saveDefect(
         ...data,
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
-      }).catch(async (serverError) => {
+      })
+      .then(() => {
+        revalidatePath('/'); // Revalidate after successful write
+      })
+      .catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
           path: defectsCollection.path,
           operation: 'create',
@@ -75,7 +83,6 @@ export async function saveDefect(
         errorEmitter.emit('permission-error', permissionError);
       });
     }
-    revalidatePath('/'); // Revalidate the homepage
     return { success: true };
   } catch (error) {
     console.error('Error in saveDefect action:', error);
@@ -89,14 +96,17 @@ export async function saveDefect(
 export async function deleteDefect(userId: string, defectId: string) {
   try {
     const defectRef = doc(firestore, 'users', userId, 'defects', defectId);
-    deleteDoc(defectRef).catch(async (serverError) => {
+    deleteDoc(defectRef)
+    .then(() => {
+      revalidatePath('/'); // Revalidate after successful delete
+    })
+    .catch(async (serverError) => {
       const permissionError = new FirestorePermissionError({
         path: defectRef.path,
         operation: 'delete',
       });
       errorEmitter.emit('permission-error', permissionError);
     });
-    revalidatePath('/');
     return { success: true };
   } catch (error) {
     console.error('Error deleting defect:', error);
