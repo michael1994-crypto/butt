@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   ClipboardList,
@@ -117,8 +117,7 @@ export function Dashboard() {
   };
 
   const handleClearAll = async () => {
-    if (!defectsCollection) return;
-    if (!firestore) return;
+    if (!defectsCollection || !firestore) return;
     try {
       const querySnapshot = await getDocs(defectsCollection);
       const batch = writeBatch(firestore);
@@ -140,11 +139,11 @@ export function Dashboard() {
     }
   };
 
-  const defectsWithDate =
+  const defectsWithDate = useMemo(() =>
     defects?.map((d) => ({
       ...d,
       createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
-    })) || [];
+    })) || [], [defects]);
 
   if (isUserLoading || (defectsLoading && !defects)) {
     return (
@@ -167,7 +166,7 @@ export function Dashboard() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 overflow-hidden">
+        <div className="grid grid-cols-1 overflow-hidden md:grid-cols-[380px_1fr]">
           <div className="flex flex-col border-r">
             <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
               <div className="flex items-center gap-2">
@@ -237,6 +236,14 @@ export function Dashboard() {
                 />
             </main>
           </div>
+           <div className="hidden md:flex items-center justify-center bg-gray-50/50">
+             <div className="text-center text-gray-500">
+               <p>Select a defect to see details or</p>
+               <Button asChild variant="link" className="px-1">
+                <Link href="/defect/new">create a new one.</Link>
+               </Button>
+             </div>
+           </div>
         </div>
       </div>
     </div>

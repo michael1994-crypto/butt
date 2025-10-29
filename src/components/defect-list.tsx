@@ -1,15 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { format } from 'date-fns';
 import type { Defect } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SeverityBadge } from '@/components/severity-badge';
-import Image from 'next/image';
-import Link from 'next/link';
 
 interface DefectListProps {
   defects: (Defect & { createdAtDate: Date })[];

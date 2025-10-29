@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { DefectForm } from '@/components/defect-form';
 import type { Defect } from '@/lib/types';
@@ -67,7 +67,7 @@ function DefectEditor() {
       return;
     }
     
-    const result = await saveDefect(user.uid, isAddingNew ? null : id, data, firestore);
+    const result = await saveDefect(user.uid, isAddingNew ? null : id, data);
 
     if (result.success) {
       toast({
@@ -87,7 +87,7 @@ function DefectEditor() {
 
   const handleDelete = async (defectId: string) => {
     if (!user) return;
-    const result = await deleteDefect(user.uid, defectId, firestore);
+    const result = await deleteDefect(user.uid, defectId);
     if(result.success) {
       toast({
         title: 'Defect Deleted',
@@ -124,8 +124,7 @@ export default function DefectPage() {
     const { id } = useParams<{ id: string }>();
     const { user, isUserLoading } = useUser();
 
-    // Show a loader while user is being authenticated
-    if (isUserLoading && id !== 'new') {
+    if (id !== 'new' && isUserLoading) {
         return (
             <div className="flex h-dvh items-center justify-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -134,7 +133,6 @@ export default function DefectPage() {
         );
     }
     
-    // If not creating new, and user is loaded but not available, something is wrong.
     if (id !== 'new' && !isUserLoading && !user) {
         return (
             <div className="flex h-dvh items-center justify-center">
@@ -143,6 +141,5 @@ export default function DefectPage() {
         )
     }
 
-    // Once user is loaded (or for a new defect), render the editor.
     return <DefectEditor />;
 }
