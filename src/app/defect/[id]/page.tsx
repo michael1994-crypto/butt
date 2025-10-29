@@ -124,7 +124,14 @@ export default function DefectPage() {
     const { id } = useParams<{ id: string }>();
     const { user, isUserLoading } = useUser();
 
-    if (id !== 'new' && isUserLoading) {
+    // For new defects, we don't need to wait for the user to be loaded
+    // as we are not fetching any data.
+    if (id === 'new') {
+        return <DefectEditor />;
+    }
+
+    // For existing defects, we wait for the user session to load.
+    if (isUserLoading) {
         return (
             <div className="flex h-dvh items-center justify-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -133,13 +140,8 @@ export default function DefectPage() {
         );
     }
     
-    if (id !== 'new' && !isUserLoading && !user) {
-        return (
-            <div className="flex h-dvh items-center justify-center">
-                <p>Waiting for user session to load defect...</p>
-            </div>
-        )
-    }
-
+    // If the user is not loaded and we are not creating a new defect, it's an issue.
+    // However, if the user is loaded, DefectEditor can proceed.
+    // If user is null after loading, DefectEditor's internal logic will handle it if needed.
     return <DefectEditor />;
 }
