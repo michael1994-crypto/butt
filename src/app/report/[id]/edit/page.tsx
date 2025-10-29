@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -225,6 +225,11 @@ function ReportEditor() {
           <p className="text-muted-foreground">Editing Report</p>
         </div>
         <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/">
+                <Home className="mr-2 h-4 w-4" /> Return to Dashboard
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link href={`/report/${reportId}`}>
                 <File className="mr-2 h-4 w-4" /> Preview Report

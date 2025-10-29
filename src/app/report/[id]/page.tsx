@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Loader2,
   PlusCircle,
+  Home,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -253,6 +254,11 @@ export default function ReportPage() {
             </div>
           </div>
           <div className="flex gap-2 no-print">
+             <Button asChild variant="outline">
+              <Link href="/">
+                <Home className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </Button>
             <Button onClick={handlePrint}>Print / Save as PDF</Button>
             <Button asChild>
               <Link href={`/report/${id}/edit`}>
