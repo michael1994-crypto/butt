@@ -15,7 +15,7 @@ import {
 import { Loader2, CheckCircle, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthGuard } from '@/components/auth-guard';
 
 function SubscribePageContent() {
@@ -32,6 +32,13 @@ function SubscribePageContent() {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
+  useEffect(() => {
+    if (userProfile && userProfile.subscriptionStatus === 'paid') {
+      router.push('/');
+    }
+  }, [userProfile, router]);
+
+
   if (isUserLoading || isProfileLoading) {
     return (
       <div className="flex h-dvh items-center justify-center">
@@ -41,8 +48,12 @@ function SubscribePageContent() {
   }
 
   if (userProfile && userProfile.subscriptionStatus === 'paid') {
-    router.push('/');
-    return null;
+    return (
+       <div className="flex h-dvh items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4">Redirecting...</p>
+      </div>
+    );
   }
   
   const handleSubscribe = async () => {
