@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -26,6 +26,12 @@ import { SeverityBadge } from '@/components/severity-badge';
 import { Input } from '@/components/ui/input';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 
 function ReportEditor() {
@@ -209,7 +215,7 @@ function ReportEditor() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
         <div>
           {isReportNameEditing ? (
              <div className="flex gap-2 items-center">
@@ -225,19 +231,30 @@ function ReportEditor() {
           <p className="text-muted-foreground">Editing Report</p>
         </div>
         <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/">
-                <Home className="mr-2 h-4 w-4" /> Return to Dashboard
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/report/${reportId}`}>
-                <File className="mr-2 h-4 w-4" /> Preview Report
-              </Link>
-            </Button>
             <Button onClick={() => setSelectedDefectId('new')}>
                 <Plus className="mr-2 h-4 w-4" /> Add Defect
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href={`/report/${reportId}`}>
+                    <File className="mr-2 h-4 w-4" />
+                    Preview Report
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/">
+                    <Home className="mr-2 h-4 w-4" />
+                    Return to Dashboard
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
         </div>
       </div>
       

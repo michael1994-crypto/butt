@@ -12,6 +12,8 @@ import {
   Loader2,
   PlusCircle,
   Home,
+  MoreVertical,
+  Pencil,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -36,6 +38,12 @@ import {
   useCollection,
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 function DefectItem({
   defect,
@@ -243,7 +251,7 @@ export default function ReportPage() {
         }
       `}</style>
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
-        <header className="flex flex-col items-center justify-between space-y-4 border-b p-6 sm:flex-row sm:space-y-0">
+        <header className="flex flex-col items-start gap-4 border-b p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
           <div className="flex items-center gap-4">
             <ClipboardList className="h-10 w-10 text-primary" />
             <div>
@@ -253,18 +261,29 @@ export default function ReportPage() {
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
           </div>
-          <div className="flex gap-2 no-print">
-             <Button asChild variant="outline">
-              <Link href="/">
-                <Home className="mr-2 h-4 w-4" /> Dashboard
-              </Link>
-            </Button>
-            <Button onClick={handlePrint}>Print / Save as PDF</Button>
-            <Button asChild>
-              <Link href={`/report/${id}/edit`}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Add/Edit Defects
-              </Link>
-            </Button>
+          <div className="flex w-full sm:w-auto gap-2 no-print">
+            <Button onClick={handlePrint} className="w-full sm:w-auto">Print / Save as PDF</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                   <Link href={`/report/${id}/edit`}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit Report
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                   <Link href="/">
+                    <Home className="mr-2 h-4 w-4" />
+                    Return to Dashboard
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
