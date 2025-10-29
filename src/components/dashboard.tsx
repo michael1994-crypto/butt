@@ -2,7 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ClipboardList, Plus, Upload, Download, Loader2 } from 'lucide-react';
+import {
+  ClipboardList,
+  Plus,
+  Upload,
+  Download,
+  Loader2,
+  Trash2,
+} from 'lucide-react';
 import {
   useFirestore,
   useUser,
@@ -10,18 +17,37 @@ import {
   useCollection,
   useMemoFirebase,
 } from '@/firebase';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
-import { collection } from 'firebase/firestore';
+import {
+  initiateAnonymousSignIn,
+} from '@/firebase/non-blocking-login';
+import {
+  collection,
+  writeBatch,
+  getDocs,
+} from 'firebase/firestore';
 import type { Defect } from '@/lib/types';
 import { DefectList } from '@/components/defect-list';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
 
 export function Dashboard() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
 
   const defectsCollection = useMemoFirebase(
     () =>
@@ -52,7 +78,9 @@ export function Dashboard() {
         defects.map((d) => ({
           ...d,
           // Convert Firestore Timestamps to ISO strings for serialization
-          createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : new Date().toISOString(),
+          createdAt: d.createdAt
+            ? d.createdAt.toDate().toISOString()
+            : new Date().toISOString(),
         })),
         null,
         2
@@ -61,7 +89,9 @@ export function Dashboard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `defects-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `defects-backup-${
+        new Date().toISOString().split('T')[0]
+      }.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -78,24 +108,47 @@ export function Dashboard() {
     console.log('Restore functionality needs Firestore implementation.');
   };
 
+  const handleClearAll = async () => {
+    if (!defectsCollection) return;
+    try {
+      const querySnapshot = await getDocs(defectsCollection);
+      const batch = writeBatch(firestore);
+      querySnapshot.forEach((doc) => {
+        batch.delete(doc.ref);
+      });
+      await batch.commit();
+      toast({
+        title: 'Success',
+        description: 'All defects have been deleted.',
+      });
+    } catch (error) {
+      console.error('Error clearing defects:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not delete defects. Please try again.',
+      });
+    }
+  };
+
   const defectsWithDate =
     defects?.map((d) => ({
       ...d,
       createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
     })) || [];
 
-  if (isUserLoading || defectsLoading) {
+  if (isUserLoading || (defectsLoading && !defects)) {
     return (
-       <div className="flex h-dvh w-full flex-col items-center justify-center">
+      <div className="flex h-dvh w-full flex-col items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
         <p className="mt-4 text-muted-foreground">Loading Your Defects...</p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="flex h-dvh w-full flex-col">
-      <div className="flex h-dvh flex-col bg-card font-body text-foreground">
+      <div className="grid h-dvh grid-rows-[auto_1fr] bg-card font-body text-foreground">
         <header className="flex h-16 shrink-0 items-center justify-between border-b px-6 shadow-sm">
           <div className="flex items-center gap-3">
             <ClipboardList className="h-8 w-8 text-primary" />
@@ -104,16 +157,48 @@ export function Dashboard() {
             </h1>
           </div>
         </header>
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
-            <div className="flex items-center gap-2">
-              <Button asChild variant="default">
-                <Link href="/defect/new">
-                  <Plus className="mr-2 h-4 w-4" /> New Defect
-                </Link>
-              </Button>
+
+        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] overflow-hidden">
+          <div className="flex flex-col border-r">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
+              <div className="flex items-center gap-2">
+                <Button asChild variant="default">
+                  <Link href="/defect/new">
+                    <Plus className="mr-2 h-4 w-4" /> New Defect
+                  </Link>
+                </Button>
+              </div>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    disabled={!defects || defects.length === 0}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete
+                      all {defects?.length || 0} defects.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClearAll}>
+                      Delete All
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
-            <div className="flex items-center gap-2">
+            <main className="flex-1 overflow-y-auto">
+              <DefectList defects={defectsWithDate} />
+            </main>
+            <div className="flex h-16 shrink-0 items-center justify-center gap-2 border-t px-4">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -133,11 +218,20 @@ export function Dashboard() {
               </Button>
             </div>
           </div>
-          <main className="flex-1 overflow-y-auto">
-            <DefectList defects={defectsWithDate} />
-          </main>
+          <div className="flex flex-col items-center justify-center bg-muted/30 p-8 text-center">
+             <div className="flex flex-col items-center gap-4">
+                <div className="rounded-full bg-background p-4 border shadow-sm">
+                    <ClipboardList className="h-12 w-12 text-muted-foreground" />
+                </div>
+                <div className="space-y-1">
+                    <h2 className="text-xl font-medium text-foreground">Welcome to Defect Plus</h2>
+                    <p className="text-muted-foreground">Select a defect to view or edit it, or create a new one.</p>
+                </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+    
