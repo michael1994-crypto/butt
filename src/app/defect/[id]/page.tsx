@@ -15,8 +15,6 @@ import { Loader2 } from 'lucide-react';
 import { DefectForm } from '@/components/defect-form';
 import type { Defect } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { errorEmitter } from '@/firebase/error-emitter';
 
 function DefectEditor() {
   const { id } = useParams<{ id: string }>();
@@ -79,33 +77,19 @@ function DefectEditor() {
       if (isAddingNew) {
         // Create new defect
         const defectsCollection = collection(firestore, 'users', user.uid, 'defects');
-        addDoc(defectsCollection, {
+        await addDoc(defectsCollection, {
           ...data,
           createdAt: Timestamp.now(),
           updatedAt: Timestamp.now(),
-        }).catch(async (serverError) => {
-          const permissionError = new FirestorePermissionError({
-            path: defectsCollection.path,
-            operation: 'create',
-            requestResourceData: data,
-          });
-          errorEmitter.emit('permission-error', permissionError);
         });
       } else {
         // Update existing defect
         if (!defectDocRef) return;
-        setDoc(
+        await setDoc(
           defectDocRef,
           { ...data, updatedAt: Timestamp.now() },
           { merge: true }
-        ).catch(async (serverError) => {
-          const permissionError = new FirestorePermissionError({
-            path: defectDocRef.path,
-            operation: 'update',
-            requestResourceData: data,
-          });
-          errorEmitter.emit('permission-error', permissionError);
-        });
+        );
       }
 
       toast({
@@ -127,13 +111,7 @@ function DefectEditor() {
     if (!user || !firestore) return;
     try {
       const defectRefToDelete = doc(firestore, 'users', user.uid, 'defects', defectId);
-      deleteDoc(defectRefToDelete).catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-          path: defectRefToDelete.path,
-          operation: 'delete',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      });
+      await deleteDoc(defectRefToDelete);
       toast({
         title: 'Defect Deleted',
         description: 'The defect has been successfully removed.',

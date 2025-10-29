@@ -60,8 +60,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { WithId } from '@/firebase/firestore/use-collection';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { errorEmitter } from '@/firebase/error-emitter';
 
 // Custom hook to fetch defects
 function useDefects() {
@@ -106,14 +104,8 @@ function useDefects() {
       },
       (err: FirestoreError) => {
         console.error("Error fetching defects:", err);
-        const path = defectsCollectionRef ? defectsCollectionRef.path : `users/${user.uid}/defects`;
-        const permissionError = new FirestorePermissionError({
-          path: path,
-          operation: 'list',
-        });
-        setError(permissionError);
+        setError(err);
         setIsLoading(false);
-        errorEmitter.emit('permission-error', permissionError);
       }
     );
 
