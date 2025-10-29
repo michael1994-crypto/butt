@@ -34,6 +34,7 @@ import {
   query,
   orderBy,
   Timestamp,
+  doc,
 } from 'firebase/firestore';
 import type { Defect } from '@/lib/types';
 import { DefectList } from '@/components/defect-list';
