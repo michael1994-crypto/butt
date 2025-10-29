@@ -83,8 +83,8 @@ function useReports() {
   );
   
   const reportsQuery = useMemoFirebase(
-    () => (reportsCollectionRef ? query(reportsCollectionRef, orderBy('generationDate', 'desc')) : null),
-    [reportsCollectionRef]
+    () => (reportsCollectionRef ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
+    [reportsCollectionRef, user?.uid]
   );
 
   useEffect(() => {
@@ -152,14 +152,25 @@ export function Dashboard() {
   };
 
   const handleClearAll = async () => {
-     if (!firestore || !user) return;
+    if (!firestore || !user) return;
     try {
-      const reportsSnapshot = await getDocs(query(collection(firestore, 'reports'), where('ownerId', '==', user.uid)));
-      const defectsSnapshot = await getDocs(query(collection(firestore, 'users', user.uid, 'defects')));
+      const reportsQuery = query(collection(firestore, 'reports'), where('ownerId', '==', user.uid));
+      const defectsQuery = collection(firestore, 'users', user.uid, 'defects');
+      
+      const reportsSnapshot = await getDocs(reportsQuery);
+      const defectsSnapshot = await getDocs(defectsQuery);
       
       const batch = writeBatch(firestore);
-      reportsSnapshot.forEach(doc => batch.delete(doc.ref));
-      defectsSnapshot.forEach(doc => batch.delete(doc.ref));
+      const deletedPaths: string[] = [];
+
+      reportsSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+        deletedPaths.push(doc.ref.path);
+      });
+      defectsSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+        deletedPaths.push(doc.ref.path);
+      });
       
       await batch.commit();
 
@@ -168,12 +179,11 @@ export function Dashboard() {
         description: 'All reports and defects have been deleted.',
       });
     } catch (error) {
-      console.error('Error clearing data:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not delete data. Please try again.',
+      const permissionError = new FirestorePermissionError({
+          path: `All data for user ${user.uid}`,
+          operation: 'delete',
       });
+      errorEmitter.emit('permission-error', permissionError);
     }
   };
 
