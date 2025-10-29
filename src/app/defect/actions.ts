@@ -8,6 +8,7 @@ import {
   doc,
   serverTimestamp,
   Firestore,
+  Timestamp,
 } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getSdks } from '@/firebase'; // Using client SDK
@@ -20,8 +21,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
 // This function initializes a CLIENT-SIDE firestore instance for server actions
 // This is necessary to avoid conflicts with the admin SDK in Next.js
 function getClientFirestore() {
-  const app = initializeApp(firebaseConfig, 'server-action-app');
-  return getFirestore(app);
+  // Check if the 'server-action-app' is already initialized
+  const serverApp = getSdks(initializeApp(firebaseConfig, 'server-action-app')).firebaseApp;
+  return getFirestore(serverApp);
 }
 
 const firestore = getClientFirestore();
@@ -45,7 +47,7 @@ export async function saveDefect(
         defectRef,
         {
           ...data,
-          updatedAt: serverTimestamp(),
+          updatedAt: new Date(),
         },
         { merge: true }
       ).catch(async (serverError) => {
@@ -61,8 +63,8 @@ export async function saveDefect(
       // Use client SDK's addDoc for creation
       addDoc(defectsCollection, {
         ...data,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
       }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
           path: defectsCollection.path,
