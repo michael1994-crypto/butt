@@ -9,6 +9,7 @@ import {
   Download,
   Loader2,
   Trash2,
+  Settings,
 } from 'lucide-react';
 import {
   useFirestore,
@@ -40,6 +41,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 
 export function Dashboard() {
@@ -158,7 +166,7 @@ export function Dashboard() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] overflow-hidden">
+        <div className="grid grid-cols-1 overflow-hidden">
           <div className="flex flex-col border-r">
             <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
               <div className="flex items-center gap-2">
@@ -169,15 +177,37 @@ export function Dashboard() {
                 </Button>
               </div>
               <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    disabled={!defects || defects.length === 0}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </AlertDialogTrigger>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon">
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={handleBackup}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Backup Data
+                    </DropdownMenuItem>
+                     <DropdownMenuItem
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled
+                    >
+                      <Upload className="mr-2 h-4 w-4" />
+                      Restore Data
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <AlertDialogTrigger asChild>
+                      <DropdownMenuItem
+                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                        disabled={!defects || defects.length === 0}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Clear All Defects
+                      </DropdownMenuItem>
+                    </AlertDialogTrigger>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
@@ -197,41 +227,17 @@ export function Dashboard() {
             </div>
             <main className="flex-1 overflow-y-auto">
               <DefectList defects={defectsWithDate} />
+               <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleRestore}
+                  className="hidden"
+                  accept="application/json"
+                />
             </main>
-            <div className="flex h-16 shrink-0 items-center justify-center gap-2 border-t px-4">
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleRestore}
-                className="hidden"
-                accept="application/json"
-              />
-              <Button variant="outline" onClick={handleBackup}>
-                <Download className="mr-2 h-4 w-4" /> Backup
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled
-              >
-                <Upload className="mr-2 h-4 w-4" /> Restore
-              </Button>
-            </div>
-          </div>
-          <div className="flex flex-col items-center justify-center bg-muted/30 p-8 text-center">
-             <div className="flex flex-col items-center gap-4">
-                <div className="rounded-full bg-background p-4 border shadow-sm">
-                    <ClipboardList className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                    <h2 className="text-xl font-medium text-foreground">Welcome to Defect Plus</h2>
-                    <p className="text-muted-foreground">Select a defect to view or edit it, or create a new one.</p>
-                </div>
-            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-    
