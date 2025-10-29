@@ -126,14 +126,12 @@ function ReportEditor() {
         });
         setSelectedDefectId(null);
     }).catch(async (serverError) => {
-        if(defectDocRef) {
-            const permissionError = new FirestorePermissionError({
-                path: defectDocRef.path,
-                operation: operationType,
-                requestResourceData: defectData
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
+        const permissionError = new FirestorePermissionError({
+            path: `reports/${reportId} and associated defect`,
+            operation: operationType,
+            requestResourceData: defectData
+        });
+        errorEmitter.emit('permission-error', permissionError);
     }).finally(() => {
         setIsSaving(false);
     });
