@@ -13,6 +13,9 @@ import {
   FileText,
   Trash2,
   Save,
+  Share,
+  Printer,
+  Mail,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -51,6 +54,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Separator } from './ui/separator';
+import Image from 'next/image';
 
 const defectSchema = z.object({
   title: z.string().min(1, "Title is required."),
@@ -85,6 +100,197 @@ interface DefectFormProps {
   onCancel: () => void;
   isAddingNew: boolean;
   onDelete: (id: string) => void;
+}
+
+function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } }) {
+  const [reportGeneratedDate, setReportGeneratedDate] = useState('');
+  const [defectReportedDate, setDefectReportedDate] = useState('');
+
+  useEffect(() => {
+    setReportGeneratedDate(format(new Date(), 'PPp'));
+    if (defect?.createdAtDate) {
+      setDefectReportedDate(format(defect.createdAtDate, 'PPP p'));
+    }
+  }, [defect]);
+
+  const handlePrint = () => {
+    // We can target the preview content for printing
+    const printContents = document.getElementById('report-preview-content')?.innerHTML;
+    const originalContents = document.body.innerHTML;
+    if (printContents) {
+      document.body.innerHTML = printContents;
+      window.print();
+      document.body.innerHTML = originalContents;
+      window.location.reload(); // Reload to restore scripts and styles
+    }
+  };
+
+  const handleEmail = () => {
+    if (!defect) return;
+    const reportUrl = `${window.location.origin}/report/${defect.id}`;
+    const subject = `Defect Report: ${defect.title}`;
+    const body = `View the defect report here: ${reportUrl}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
+  };
+
+  return (
+     <DialogContent className="max-w-4xl h-[90dvh] flex flex-col">
+      <DialogHeader>
+        <DialogTitle>Report Preview</DialogTitle>
+        <DialogDescription>
+          This is a preview of the report. You can print it or share it via email.
+        </DialogDescription>
+      </DialogHeader>
+      <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
+         <style>{`
+          @media print {
+            body {
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .no-print { display: none !important; }
+            main { margin: 0; padding: 0; box-shadow: none; border: none; }
+          }
+      `}</style>
+      <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
+        <header className="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 border-b p-6">
+          <div className="flex items-center gap-4">
+            <FileText className="h-10 w-10 text-primary" />
+            <div>
+              <h1 className="font-headline text-3xl font-bold">Defect Report</h1>
+              <p className="text-muted-foreground">ID: {defect.id}</p>
+            </div>
+          </div>
+        </header>
+
+        <div className="p-6 md:p-8">
+          <Card className="border-0 shadow-none">
+            <CardHeader className="px-0">
+              <CardTitle className="font-headline text-2xl">
+                {defect.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="px-0">
+              <div className="mb-6">
+                {defect.image && (
+                <Image
+                  src={defect.image}
+                  alt={defect.title}
+                  width={800}
+                  height={600}
+                  className="w-full rounded-lg object-cover"
+                  data-ai-hint={defect.imageHint}
+                />
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-sm">
+                <div className="flex items-start gap-3">
+                  <Calendar className="h-5 w-5 flex-shrink-0 text-primary" />
+                  <div>
+                    <p className="font-semibold">Date Reported</p>
+                    <p className="text-muted-foreground h-5">
+                      {defectReportedDate}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-5 w-5 flex-shrink-0 text-primary" />
+                  <div>
+                    <p className="font-semibold">Location</p>
+                    <p className="text-muted-foreground">{defect.location}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <User className="h-5 w-5 flex-shrink-0 text-primary" />
+                  <div>
+                    <p className="font-semibold">Assignee</p>
+                    <p className="text-muted-foreground">
+                      {defect.assignee || 'Unassigned'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <FileText className="h-5 w-5 flex-shrink-0 text-primary" />
+                  <div>
+                    <p className="font-semibold">Status</p>
+                    <Badge
+                      variant={
+                        defect.status === 'Closed' ? 'secondary' : 'default'
+                      }
+                    >
+                      {defect.status}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="pt-0.5">
+                    <SeverityBadge severity={defect.severity} />
+                  </div>
+                </div>
+              </div>
+
+              <Separator className="my-8" />
+
+              <div>
+                <h3 className="font-headline text-xl font-semibold mb-4">
+                  Description
+                </h3>
+                <p className="text-base leading-relaxed text-foreground/80">
+                  {defect.description}
+                </p>
+              </div>
+
+              {defect.categories && defect.categories.length > 0 && (
+                <>
+                  <Separator className="my-8" />
+                  <div>
+                    <h3 className="font-headline text-xl font-semibold mb-4">
+                      Categories
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {defect.categories.map((cat) => (
+                        <Badge key={cat} variant="outline">
+                          {cat}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <footer className="border-t p-6 text-center text-xs text-muted-foreground h-8">
+          <p>
+            Report generated by Defect Plus on {reportGeneratedDate}
+          </p>
+        </footer>
+      </main>
+      </div>
+       <DialogFooter className="pt-4 border-t no-print">
+          <DialogClose asChild>
+             <Button type="button" variant="secondary">
+              Close
+            </Button>
+          </DialogClose>
+          <Button onClick={handleEmail}>
+            <Mail className="mr-2 h-4 w-4" />
+            Email Report
+          </Button>
+           <Button onClick={handlePrint}>
+            <Printer className="mr-2 h-4 w-4" />
+            Print / Save as PDF
+          </Button>
+        </DialogFooter>
+    </DialogContent>
+  );
 }
 
 export function DefectForm({
@@ -189,11 +395,14 @@ export function DefectForm({
             </div>
             {!isAddingNew && defect && (
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/report/${defect.id}`} target="_blank">
-                    <FileText className="mr-2 h-4 w-4" /> View Report
-                  </Link>
-                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                       <FileText className="mr-2 h-4 w-4" /> Export Report
+                    </Button>
+                  </DialogTrigger>
+                  <ReportPreview defect={defect} />
+                </Dialog>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="icon">
