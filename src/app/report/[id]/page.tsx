@@ -273,19 +273,17 @@ export default function ReportPage() {
                   <Printer className="mr-2 h-4 w-4" />
                   Print / Save as PDF
                 </DropdownMenuItem>
-                 <DropdownMenuItem
-                  onClick={() => {
-                    const subject = encodeURIComponent(
+                 <DropdownMenuItem asChild>
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
-                    );
-                    const body = encodeURIComponent(
+                    )}&body=${encodeURIComponent(
                       `Please see the defect report here:\n\n${window.location.href}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
-                    );
-                    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                  }}
-                >
-                  <Mail className="mr-2 h-4 w-4" />
-                  Email Report
+                    )}`}
+                  >
+                    <Mail className="mr-2 h-4 w-4" />
+                    Email Report
+                  </a>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>

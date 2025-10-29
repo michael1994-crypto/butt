@@ -271,20 +271,17 @@ function ReportEditor() {
                     Return to Dashboard
                   </Link>
                 </DropdownMenuItem>
-                 <DropdownMenuItem
-                  onClick={() => {
-                    if (!reportData) return;
-                    const subject = encodeURIComponent(
+                 <DropdownMenuItem asChild>
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
-                    );
-                    const body = encodeURIComponent(
+                    )}&body=${encodeURIComponent(
                       `Link to report: ${window.location.origin}/report/${reportId}`
-                    );
-                    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                  }}
-                >
-                  <Mail className="mr-2 h-4 w-4" />
-                  Email Report
+                    )}`}
+                  >
+                    <Mail className="mr-2 h-4 w-4" />
+                    Email Report
+                  </a>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
