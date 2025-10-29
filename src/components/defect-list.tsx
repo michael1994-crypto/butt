@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SeverityBadge } from '@/components/severity-badge';
 import Image from 'next/image';
+import Link from 'next/link';
 
 interface DefectListProps {
   defects: (Defect & { createdAtDate: Date })[];
@@ -30,9 +31,10 @@ function DefectListItem({
   }, [defect.createdAtDate]);
 
   return (
+    <Link href={`/defect/${defect.id}`} className="block">
       <Card
         className={cn(
-          'transition-all duration-200',
+          'transition-all duration-200 hover:border-primary/50',
           isSelected
             ? 'border-primary ring-2 ring-primary/50'
             : 'border-transparent'
@@ -60,6 +62,7 @@ function DefectListItem({
           </div>
         </div>
       </Card>
+    </Link>
   );
 }
 

@@ -118,6 +118,7 @@ export function Dashboard() {
 
   const handleClearAll = async () => {
     if (!defectsCollection) return;
+    if (!firestore) return;
     try {
       const querySnapshot = await getDocs(defectsCollection);
       const batch = writeBatch(firestore);
