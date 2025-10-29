@@ -18,8 +18,8 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const pathname = usePathname();
 
   const userDocRef = useMemoFirebase(
-    () => (user && firestore ? doc(firestore, 'users', user.uid) : null),
-    [user, firestore]
+    () => (firestore && user?.uid ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user?.uid]
   );
 
   const { data: userProfile, isLoading: isProfileLoading } =
