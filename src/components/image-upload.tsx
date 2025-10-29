@@ -6,7 +6,6 @@ import { FileUp, Upload } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 interface ImageUploadProps {
   onImageSelect: (dataUrl: string) => void;
@@ -59,8 +58,6 @@ export function ImageUpload({ onImageSelect, initialImage }: ImageUploadProps) {
       handleFile(files[0]);
     }
   };
-
-  const placeholder = PlaceHolderImages.find(i => i.id === 'new-defect-placeholder')!;
 
   return (
     <Card
