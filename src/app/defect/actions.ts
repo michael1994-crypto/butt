@@ -48,7 +48,7 @@ export async function saveDefect(
         defectRef,
         {
           ...data,
-          updatedAt: new Date(),
+          updatedAt: Timestamp.now(),
         },
         { merge: true }
       ).catch(async (serverError) => {
@@ -64,8 +64,8 @@ export async function saveDefect(
       // Use client SDK's addDoc for creation
       addDoc(defectsCollection, {
         ...data,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
           path: defectsCollection.path,
