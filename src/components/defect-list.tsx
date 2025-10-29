@@ -88,7 +88,7 @@ export function DefectList({ defects }: DefectListProps) {
               <p>
                 No defects reported yet.
                 <br />
-                Click 'New Defect' to start.
+                Click 'New Report' to start.
               </p>
             </div>
           ) : (

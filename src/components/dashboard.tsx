@@ -300,7 +300,7 @@ export function Dashboard() {
               <div className="flex items-center gap-2">
                 <Button asChild variant="default">
                   <Link href="/defect/new">
-                    <Plus className="mr-2 h-4 w-4" /> New Defect
+                    <Plus className="mr-2 h-4 w-4" /> New Report
                   </Link>
                 </Button>
               </div>

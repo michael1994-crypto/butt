@@ -111,6 +111,49 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
     }
   }, [defect]);
 
+  const handlePrint = useCallback(() => {
+    const printContent = document.getElementById('report-preview-content');
+    if (printContent) {
+      const originalContents = document.body.innerHTML;
+      const printHtml = printContent.innerHTML;
+      
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+          printWindow.document.write(`
+              <html>
+                  <head>
+                      <title>Defect Report</title>
+                      <link rel="stylesheet" href="/globals.css">
+                      <style>
+                          @media print {
+                              body {
+                                  -webkit-print-color-adjust: exact;
+                                  print-color-adjust: exact;
+                              }
+                          }
+                      </style>
+                  </head>
+                  <body class="p-8">${printHtml}</body>
+              </html>
+          `);
+          printWindow.document.close();
+          printWindow.focus();
+          setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+          }, 250);
+      }
+    }
+  }, []);
+  
+  const handleEmail = useCallback(() => {
+    const reportUrl = `${window.location.origin}/report/${defect.id}`;
+    const subject = `Defect Report: ${defect.title}`;
+    const body = `Please find the defect report attached or view it online here:\n${reportUrl}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }, [defect]);
+  
+
   return (
      <DialogContent className="max-w-4xl h-[90dvh] flex flex-col">
       <DialogHeader>
@@ -343,7 +386,7 @@ export function DefectForm({
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="font-headline text-2xl">
-                {isAddingNew ? 'Defect Details' : defect?.title}
+                {isAddingNew ? 'New Report' : defect?.title}
               </CardTitle>
               {!isAddingNew && defect && (
                 <CardDescription className="mt-1">
@@ -563,7 +606,7 @@ export function DefectForm({
             {isSubmitting && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
-            {isAddingNew ? 'Create Defect' : 'Save Changes'}
+            {isAddingNew ? 'Create Report' : 'Save Changes'}
           </Button>
         </CardFooter>
       </Card>
