@@ -7,7 +7,6 @@ import {
   collection,
   doc,
   getFirestore,
-  serverTimestamp,
   type Firestore,
   Timestamp,
 } from 'firebase/firestore';

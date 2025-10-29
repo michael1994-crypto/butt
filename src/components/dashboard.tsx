@@ -157,7 +157,10 @@ export function Dashboard() {
           ...d,
           // Convert Firestore Timestamps to ISO strings for serialization
           createdAt: d.createdAt
-            ? d.createdAt.toDate().toISOString()
+            ? (d.createdAt as Timestamp).toDate().toISOString()
+            : new Date().toISOString(),
+          updatedAt: d.updatedAt
+            ? (d.updatedAt as Timestamp).toDate().toISOString()
             : new Date().toISOString(),
         })),
         null,
@@ -286,7 +289,7 @@ export function Dashboard() {
   const defectsWithDate = useMemo(() =>
     defects?.map((d) => ({
       ...d,
-      createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
+      createdAtDate: d.createdAt ? (d.createdAt as Timestamp).toDate() : new Date(),
     })) || [], [defects]);
 
   if (isUserLoading || defectsLoading) {
