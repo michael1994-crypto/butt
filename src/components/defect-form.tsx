@@ -115,7 +115,15 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
   }, [defect]);
 
   const handlePrint = () => {
-    window.print();
+    const printContent = document.getElementById('report-preview-content');
+    if (printContent) {
+      const originalContents = document.body.innerHTML;
+      document.body.innerHTML = printContent.innerHTML;
+      window.print();
+      document.body.innerHTML = originalContents;
+      // We need to re-attach the event listeners after printing, this is a simple way to force a re-render of the page
+      window.location.reload();
+    }
   };
 
   const handleEmail = () => {
@@ -139,16 +147,11 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
       <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
          <style>{`
           @media print {
-            body > * {
-              display: none !important;
-            }
-            body > .radix-portal > div[data-radix-dialog-portal] > div[data-radix-dialog-content-wrapper] {
-              display: block !important;
-              visibility: visible !important;
+            body, .radix-portal {
+              visibility: hidden;
             }
             #report-preview-content, #report-preview-content * {
-              display: block !important;
-              visibility: visible !important;
+              visibility: visible;
             }
             #report-preview-content {
               position: absolute;
