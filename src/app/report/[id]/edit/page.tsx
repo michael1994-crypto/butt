@@ -163,7 +163,7 @@ function ReportEditor() {
     });
   };
   
-  const handleSaveReportName = async () => {
+  const handleSaveReportName = () => {
     if (!reportDocRef) return;
     setDoc(reportDocRef, { reportName }, { merge: true }).then(() => {
         toast({ title: 'Report name updated!' });
