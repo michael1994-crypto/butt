@@ -25,6 +25,8 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -37,7 +39,7 @@ export default function SignupPage() {
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
 
-  const createUserProfile = async (user: User) => {
+  const createUserProfile = (user: User) => {
     if (!firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
     const userProfile: UserProfile = {
@@ -45,7 +47,16 @@ export default function SignupPage() {
       email: user.email || '',
       subscriptionStatus: 'unpaid',
     };
-    await setDoc(userRef, userProfile);
+    
+    // Non-blocking write with error handling
+    setDoc(userRef, userProfile).catch(async (serverError) => {
+      const permissionError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'create',
+          requestResourceData: userProfile
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   useEffect(() => {
@@ -72,7 +83,9 @@ export default function SignupPage() {
         email,
         password
       );
-      await createUserProfile(userCredential.user);
+      // This is now a non-blocking call.
+      // If it fails due to permissions, the error emitter will handle it.
+      createUserProfile(userCredential.user);
       router.push('/subscribe');
     } catch (err: any) {
       setError(err.message);
