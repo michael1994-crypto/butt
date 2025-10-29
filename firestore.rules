@@ -1,99 +1,123 @@
 /**
- * @file Overview
- * This ruleset enforces a strict user-ownership model for most data, with reports being publicly readable but owner-writable.
+ * @fileoverview Firestore Security Rules for Defect Reporter Pro.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a user-ownership model for defects and images,
+ * with public read access for reports but owner-only write access.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profile information.
- * - /users/{userId}/defects/{defectId}: Stores defects associated with a user.
- * - /users/{userId}/defects/{defectId}/images/{imageId}: Stores images associated with a defect.
- * - /reports/{reportId}: Stores reports that are publicly readable.
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/defects/{defectId}: Stores defects owned by a specific user.
+ * - /users/{userId}/defects/{defectId}/images/{imageId}: Stores images associated with a specific defect.
+ * - /reports/{reportId}: Stores reports, publicly readable but with owner-only writes.
  *
  * Key Security Decisions:
- * - Users can only access their own data under the /users/{userId} path.
- * - Reports are publicly readable but only the owner can modify them.
- * - Listing all users is disallowed.
- * - Every write operation is protected by an authorization check.
- * - Data validation is limited to relational integrity and authorization fields.
+ * - Users can only manage their own defects and images.
+ * - Reports are publicly readable, but only the owner can create, update, or delete them.
+ * - User listing is disallowed.
+ * - All write operations require a verified user identity (request.auth != null).
  *
  * Denormalization for Authorization:
- * - The /reports/{reportId} document contains an `ownerId` field to easily check ownership during write operations.
+ * - Reports denormalize the `ownerId` field to allow simple owner-only write rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Ensures that only the authenticated user can manage their own user document.
+     * @description Allows users to manage their own user profile.
      * @path /users/{userId}
-     * @allow (create) - An authenticated user can create their own user document.
-     * @allow (get, update, delete) - An authenticated user can only manage their own user document.
-     * @deny (list) - Listing all users is not allowed.
-     * @deny (create) - A user cannot create a document with an ID that does not match their own.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     * @allow (create) - User with UID 'user_abc' can create their profile document at /users/user_abc.
+     * @deny (create) - User with UID 'user_xyz' cannot create a profile document at /users/user_abc.
+     * @allow (get, list, update, delete) - User with UID 'user_abc' can get, update, or delete their profile document at /users/user_abc.
+     * @deny (get, list, update, delete) - User with UID 'user_xyz' cannot get, update, or delete the profile document at /users/user_abc.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
-      allow update: if isOwner(userId) && resource.data.id == request.resource.data.id;
-      allow delete: if isOwner(userId) && resource != null;
+
+      allow get, update, delete: if isOwner(userId) && resource.data.id == userId;
+      allow list: if false; // User listing is not permitted.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
     }
 
     /**
-     * @description Allows only the authenticated user to manage their own defects.
+     * @description Allows users to manage their own defects.
      * @path /users/{userId}/defects/{defectId}
-     * @allow (create, get, list, update, delete) - An authenticated user can manage their own defects.
-     * @deny (create, update, delete) - A user cannot create/modify a defect that does not belong to them.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     * @allow (create) - User with UID 'user_abc' can create a defect document under /users/user_abc/defects/defect_123.
+     * @deny (create) - User with UID 'user_xyz' cannot create a defect document under /users/user_abc/defects/defect_123.
+     * @allow (get, list, update, delete) - User with UID 'user_abc' can get, update, or delete their defect document.
+     * @deny (get, list, update, delete) - User with UID 'user_xyz' cannot get, update, or delete defect document.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/defects/{defectId} {
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.reportId != null;
+      allow update: if isExistingOwner(userId) && resource.data.reportId == request.resource.data.reportId;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows only the authenticated user to manage their own images associated with a defect.
+     * @description Allows users to manage images associated with their defects.
      * @path /users/{userId}/defects/{defectId}/images/{imageId}
-     * @allow (create, get, list, update, delete) - An authenticated user can manage their own images.
-     * @deny (create, update, delete) - A user cannot create/modify an image that does not belong to them.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     * @allow (create) - User with UID 'user_abc' can create an image document under their defect.
+     * @deny (create) - User with UID 'user_xyz' cannot create an image document under another user's defect.
+     * @allow (get, list, update, delete) - User with UID 'user_abc' can get, update, or delete their image document.
+     * @deny (get, list, update, delete) - User with UID 'user_xyz' cannot get, update, or delete an image document from another user's defect.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/defects/{defectId}/images/{imageId} {
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get, list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
      * @description Allows public read access to reports, but restricts write access to the owner.
      * @path /reports/{reportId}
-     * @allow (get, list) - Any user can read reports.
-     * @allow (create, update, delete) - Only the owner of the report can modify it.
-     * @deny (create) - Creation is denied if the ownerId does not match the authenticated user.
-     * @principle Allows public read with owner-only writes.
+     * @allow (get, list) - Any user (or unauthenticated user) can read report data.
+     * @allow (create) - User with UID 'user_abc' can create a report with ownerId set to 'user_abc'.
+     * @deny (create) - User with UID 'user_xyz' cannot create a report with ownerId set to 'user_abc'.
+     * @allow (update, delete) - User with UID 'user_abc' can update or delete a report where resource.data.ownerId == 'user_abc'.
+     * @deny (update, delete) - User with UID 'user_xyz' cannot update or delete a report where resource.data.ownerId == 'user_abc'.
+     * @principle Allows public reads, enforces document ownership for writes.
      */
     match /reports/{reportId} {
-      function isOwner(ownerId) {
-        return request.auth != null && request.auth.uid == ownerId;
+      function isSignedIn() {
+        return request.auth != null;
       }
+
+      function isOwner(ownerId) {
+        return isSignedIn() && request.auth.uid == ownerId;
+      }
+
+      function isExistingOwner(ownerId) {
+          return isOwner(ownerId) && resource != null;
+      }
+
       allow get, list: if true;
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      allow update: if isOwner(resource.data.ownerId) && resource != null;
-      allow delete: if isOwner(resource.data.ownerId) && resource != null;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerId);
+      allow delete: if isExistingOwner(resource.data.ownerId);
     }
   }
 }
