@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -227,7 +227,7 @@ function ReportEditor() {
         <div className="flex gap-2">
             <Button asChild variant="outline">
               <Link href={`/report/${reportId}`}>
-                <File className="mr-2 h-4 w-4" /> View Final Report
+                <File className="mr-2 h-4 w-4" /> Preview Report
               </Link>
             </Button>
             <Button onClick={() => setSelectedDefectId('new')}>
