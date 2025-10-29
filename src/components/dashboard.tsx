@@ -12,6 +12,7 @@ import {
   Settings,
   Database,
   LogOut,
+  RefreshCw,
 } from 'lucide-react';
 import {
   useFirestore,
@@ -33,6 +34,7 @@ import {
   orderBy,
   Timestamp,
   doc,
+  setDoc,
 } from 'firebase/firestore';
 import type { Defect } from '@/lib/types';
 import { DefectList } from '@/components/defect-list';
@@ -290,6 +292,33 @@ export function Dashboard() {
     }
   };
 
+  const handleResetSubscription = async () => {
+    if (!user || !firestore) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not reset subscription status. User not found.',
+      });
+      return;
+    }
+    try {
+      const userRef = doc(firestore, 'users', user.uid);
+      await setDoc(userRef, { subscriptionStatus: 'unpaid' }, { merge: true });
+      toast({
+        title: 'Subscription Reset',
+        description: 'Your account has been reset. You can now test the payment flow again.',
+      });
+      // The AuthGuard will automatically redirect to /subscribe
+    } catch (error) {
+      console.error('Error resetting subscription:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not reset subscription. Please try again.',
+      });
+    }
+  };
+
   const defectsWithDate = useMemo(() =>
     defects?.map((d) => ({
       ...d,
@@ -327,6 +356,11 @@ export function Dashboard() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleResetSubscription}>
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Reset Subscription
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut}>
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign Out
