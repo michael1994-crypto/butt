@@ -269,7 +269,7 @@ export default function ReportPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => window.print()}>
+                <DropdownMenuItem onSelect={() => window.print()}>
                   <Printer className="mr-2 h-4 w-4" />
                   Print / Save as PDF
                 </DropdownMenuItem>
