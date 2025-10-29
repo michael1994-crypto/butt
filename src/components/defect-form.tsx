@@ -142,9 +142,11 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
             body > * {
               display: none !important;
             }
-            body > .radix-portal-root,
-            #report-preview-content,
-            #report-preview-content * {
+            body > .radix-portal > div[data-radix-dialog-portal] > div[data-radix-dialog-content-wrapper] {
+              display: block !important;
+              visibility: visible !important;
+            }
+            #report-preview-content, #report-preview-content * {
               display: block !important;
               visibility: visible !important;
             }
@@ -158,6 +160,7 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
               padding: 0;
               border: none;
               box-shadow: none;
+              height: auto;
             }
             .no-print { display: none !important; }
           }
