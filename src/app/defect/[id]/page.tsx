@@ -18,7 +18,7 @@ import {
 import type { Defect } from '@/lib/types';
 import { DefectForm } from '@/components/defect-form';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Loader2, ArrowLeft, ClipboardList } from 'lucide-react';
+import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function DefectPage() {
