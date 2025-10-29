@@ -15,6 +15,7 @@ import {
   MoreVertical,
   Pencil,
   Printer,
+  Mail,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -210,6 +211,13 @@ export default function ReportPage() {
   const isLoading = isReportLoading || areDefectsLoading;
   const error = reportError || defectsError;
 
+  const handleEmailReport = () => {
+    if (!reportData) return;
+    const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
+    const body = encodeURIComponent(`Please see the defect report here:\n\n${window.location.href}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
   if (isLoading || !user) {
     return (
       <div className="flex h-dvh items-center justify-center">
@@ -271,6 +279,10 @@ export default function ReportPage() {
                 <DropdownMenuItem onClick={() => window.print()}>
                   <Printer className="mr-2 h-4 w-4" />
                   Print / Save as PDF
+                </DropdownMenuItem>
+                 <DropdownMenuItem onClick={handleEmailReport}>
+                  <Mail className="mr-2 h-4 w-4" />
+                  Email Report
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>

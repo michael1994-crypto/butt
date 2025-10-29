@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -260,6 +260,14 @@ function ReportEditor() {
                     <Home className="mr-2 h-4 w-4" />
                     Return to Dashboard
                   </Link>
+                </DropdownMenuItem>
+                 <DropdownMenuItem onClick={() => {
+                    const subject = encodeURIComponent(`Defect Report: ${reportName}`);
+                    const body = encodeURIComponent(`Link to report: ${window.location.origin}/report/${reportId}`);
+                    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                  }}>
+                  <Mail className="mr-2 h-4 w-4" />
+                  Email Report
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
