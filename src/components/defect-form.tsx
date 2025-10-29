@@ -13,9 +13,6 @@ import {
   FileText,
   Trash2,
   Save,
-  Share,
-  Printer,
-  Mail,
   Calendar,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -69,9 +66,9 @@ import { Separator } from './ui/separator';
 import Image from 'next/image';
 
 const defectSchema = z.object({
-  title: z.string().min(1, "Title is required."),
-  description: z.string().min(1, "Description is required."),
-  location: z.string().min(1, "Location is required."),
+  title: z.string().min(1, 'Title is required.'),
+  description: z.string().min(1, 'Description is required.'),
+  location: z.string().min(1, 'Location is required.'),
   severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
   assignee: z.string().optional(),
   status: z.enum(['Open', 'In Progress', 'Closed']),
@@ -114,60 +111,15 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
     }
   }, [defect]);
 
-  const handlePrint = () => {
-    const printContent = document.getElementById('report-preview-content');
-    if (printContent) {
-      const originalContents = document.body.innerHTML;
-      document.body.innerHTML = printContent.innerHTML;
-      window.print();
-      document.body.innerHTML = originalContents;
-      // We need to re-attach the event listeners after printing, this is a simple way to force a re-render of the page
-      window.location.reload();
-    }
-  };
-
-  const handleEmail = () => {
-    if (!defect) return;
-    const reportUrl = `${window.location.origin}/report/${defect.id}`;
-    const subject = `Defect Report: ${defect.title}`;
-    const body = `Please find the defect report at the following link: ${reportUrl}`;
-    window.location.href = `mailto:?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-  };
-
   return (
      <DialogContent className="max-w-4xl h-[90dvh] flex flex-col">
       <DialogHeader>
         <DialogTitle>Report Preview</DialogTitle>
         <DialogDescription>
-          This is a preview of the report. You can print it or share it via email.
+          This is a preview of the generated report.
         </DialogDescription>
       </DialogHeader>
       <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
-         <style>{`
-          @media print {
-            body, .radix-portal {
-              visibility: hidden;
-            }
-            #report-preview-content, #report-preview-content * {
-              visibility: visible;
-            }
-            #report-preview-content {
-              position: absolute;
-              left: 0;
-              top: 0;
-              right: 0;
-              bottom: 0;
-              margin: 0;
-              padding: 0;
-              border: none;
-              box-shadow: none;
-              height: auto;
-            }
-            .no-print { display: none !important; }
-          }
-      `}</style>
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
         <header className="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 border-b p-6">
           <div className="flex items-center gap-4">
@@ -294,14 +246,6 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
               Close
             </Button>
           </DialogClose>
-          <Button onClick={handleEmail}>
-            <Mail className="mr-2 h-4 w-4" />
-            Email Report
-          </Button>
-           <Button onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Print / Save as PDF
-          </Button>
         </DialogFooter>
     </DialogContent>
   );
