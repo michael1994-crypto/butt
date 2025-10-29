@@ -21,13 +21,17 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function DefectPage() {
+function DefectEditor({
+  id,
+  isAddingNew,
+  user,
+}: {
+  id: string;
+  isAddingNew: boolean;
+  user: any;
+}) {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
-  const params = useParams<{ id: string }>();
-  const id = params.id;
-  const isAddingNew = id === 'new';
 
   const defectDocRef = useMemoFirebase(
     () =>
@@ -94,11 +98,7 @@ export default function DefectPage() {
     router.push('/');
   };
 
-  // Determine the overall loading state
-  const isLoading = isUserLoading || (!isAddingNew && isDefectLoading);
-
-  // Show a loader while user or defect data is being fetched.
-  if (isLoading) {
+  if (isDefectLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -106,12 +106,10 @@ export default function DefectPage() {
     );
   }
 
-  // After loading, if it's not a new defect and we still have no data, then it's a 404.
   if (!isAddingNew && !defect) {
     notFound();
   }
 
-  // Show an error message if fetching the defect failed.
   if (error) {
     return (
       <div className="flex h-full items-center justify-center text-destructive">
@@ -120,7 +118,6 @@ export default function DefectPage() {
     );
   }
 
-  // By this point, we are either adding a new defect, or we have the data for an existing one.
   return (
     <div className="container mx-auto max-w-3xl">
       <div className="flex items-center gap-4 mb-6">
@@ -142,4 +139,32 @@ export default function DefectPage() {
       />
     </div>
   );
+}
+
+export default function DefectPage() {
+  const { user, isUserLoading } = useUser();
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const isAddingNew = id === 'new';
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+  
+  if (!user && !isAddingNew) {
+    // If not adding new and user is not loaded (or null), it might be an auth redirect is happening.
+    // Or it might be a direct link access without being logged in.
+    // Showing a loader is safer than a premature 404.
+     return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return <DefectEditor id={id} isAddingNew={isAddingNew} user={user} />;
 }
