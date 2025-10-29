@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter, notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -33,11 +33,17 @@ function DefectEditor({
   const router = useRouter();
   const firestore = useFirestore();
 
+  console.log(`[DefectEditor] Rendering for id: ${id}, isAddingNew: ${isAddingNew}`);
+
   const defectDocRef = useMemoFirebase(
-    () =>
-      firestore && user && !isAddingNew
-        ? doc(firestore, 'users', user.uid, 'defects', id)
-        : null,
+    () => {
+      if (firestore && user && !isAddingNew) {
+        console.log(`[DefectEditor] Creating Firestore doc ref for users/${user.uid}/defects/${id}`);
+        return doc(firestore, 'users', user.uid, 'defects', id);
+      }
+      console.log(`[DefectEditor] Conditions not met for creating doc ref. isAddingNew: ${isAddingNew}, user: ${!!user}, firestore: ${!!firestore}`);
+      return null;
+    },
     [firestore, user, isAddingNew, id]
   );
 
@@ -46,16 +52,23 @@ function DefectEditor({
     isLoading: isDefectLoading,
     error,
   } = useDoc<Omit<Defect, 'id'>>(defectDocRef);
+  
+  useEffect(() => {
+    console.log('[DefectEditor-EFFECT] Loading state changed:', { isDefectLoading, defectData, error: error?.message });
+  }, [isDefectLoading, defectData, error]);
+
 
   const defect = useMemo(() => {
     if (!defectData) return null;
-    return {
-      id: defectDocRef?.id, // Make sure to add the id
+    const result = {
+      id: defectDocRef?.id,
       ...defectData,
       createdAtDate: defectData.createdAt
         ? defectData.createdAt.toDate()
         : new Date(),
     };
+    console.log('[DefectEditor] Memoized defect:', result);
+    return result;
   }, [defectData, defectDocRef]);
 
   const handleSave = (
@@ -99,6 +112,7 @@ function DefectEditor({
   };
 
   if (isDefectLoading) {
+    console.log('[DefectEditor] Showing loader because isDefectLoading is true.');
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -109,17 +123,20 @@ function DefectEditor({
 
   // After loading, if it's not a new defect and we still have no data, then it's a 404.
   if (!isAddingNew && !defect) {
+    console.error('[DefectEditor] Triggering 404 because !isAddingNew and !defect.');
     notFound();
   }
 
   if (error) {
+    console.error('[DefectEditor] Showing error message:', error.message);
     return (
       <div className="flex h-full items-center justify-center text-destructive">
         <p>Error loading defect: {error.message}</p>
       </div>
     );
   }
-
+  
+  console.log('[DefectEditor] Rendering DefectForm.');
   return (
     <div className="container mx-auto max-w-3xl">
       <div className="flex items-center gap-4 mb-6">
@@ -149,7 +166,12 @@ export default function DefectPage() {
   const id = params.id;
   const isAddingNew = id === 'new';
 
+  useEffect(() => {
+    console.log('[DefectPage-EFFECT] Auth state changed:', { isUserLoading, user: !!user, id, isAddingNew });
+  }, [isUserLoading, user, id, isAddingNew]);
+
   if (isUserLoading) {
+    console.log('[DefectPage] Showing loader because isUserLoading is true.');
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -158,9 +180,10 @@ export default function DefectPage() {
     );
   }
   
-  // If user is not logged in and we are not creating a new defect,
-  // we can't show anything. A redirect might be happening.
+  // This is a key change. We must ensure there's a user before trying to load a defect.
+  // The "isAddingNew" case allows us to proceed without a user for new anonymous sessions.
   if (!user && !isAddingNew) {
+     console.log('[DefectPage] Waiting for user session before rendering editor.');
      return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -170,5 +193,6 @@ export default function DefectPage() {
   }
 
   // We have a user (or we are creating a new defect), so we can render the editor.
+  console.log('[DefectPage] Proceeding to render DefectEditor.');
   return <DefectEditor id={id} isAddingNew={isAddingNew} user={user} />;
 }
