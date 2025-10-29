@@ -166,6 +166,12 @@ export default function ReportPage() {
   const { user } = useUser();
 
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
+  const [pageUrl, setPageUrl] = useState('');
+
+  useEffect(() => {
+    // This will only run on the client, after hydration
+    setPageUrl(window.location.href);
+  }, []);
 
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
@@ -278,7 +284,7 @@ export default function ReportPage() {
                     href={`mailto:?subject=${encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
                     )}&body=${encodeURIComponent(
-                      `Please see the defect report here:\n\n${window.location.href}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
+                      `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
                     )}`}
                   >
                     <Mail className="mr-2 h-4 w-4" />

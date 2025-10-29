@@ -44,6 +44,12 @@ function ReportEditor() {
   const [isSaving, setIsSaving] = useState(false);
   const [isReportNameEditing, setIsReportNameEditing] = useState(false);
   const [reportName, setReportName] = useState('');
+  const [pageUrl, setPageUrl] = useState('');
+
+  useEffect(() => {
+    // This will only run on the client, after hydration
+    setPageUrl(window.location.href.replace('/edit', ''));
+  }, []);
 
   const reportDocRef = useMemoFirebase(
     () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
@@ -276,7 +282,7 @@ function ReportEditor() {
                     href={`mailto:?subject=${encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
                     )}&body=${encodeURIComponent(
-                      `Link to report: ${window.location.origin}/report/${reportId}`
+                      `Link to report: ${pageUrl}`
                     )}`}
                   >
                     <Mail className="mr-2 h-4 w-4" />
