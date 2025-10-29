@@ -31,6 +31,8 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -67,19 +69,32 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      // Let the useEffect handle the redirect
-    } catch (err: any) {
-      setError(err.message);
-      toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description: err.message,
+    signInWithEmailAndPassword(auth, email, password)
+      .then(userCredential => {
+        // Let the useEffect handle the redirect
+      })
+      .catch((err: any) => {
+        // Handle auth errors locally
+        if (err.code && err.code.startsWith('auth/')) {
+          setError(err.message);
+          toast({
+            variant: 'destructive',
+            title: 'Login Failed',
+            description: err.message,
+          });
+        } else {
+          // Emit a generic permission error for other cases, which could be Firestore-related
+          const permissionError = new FirestorePermissionError({
+            path: `user authentication for ${email}`,
+            operation: 'get', // Represents a read/login operation
+            requestResourceData: { email },
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        }
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   const handlePasswordReset = async () => {
