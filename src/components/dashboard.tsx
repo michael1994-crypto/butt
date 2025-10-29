@@ -205,6 +205,7 @@ export function Dashboard() {
         imageHint: 'cracked wall',
         categories: ['Structural', 'Water Damage'],
         createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       {
         title: 'Leaking Pipe Under Kitchen Sink',
@@ -218,6 +219,7 @@ export function Dashboard() {
         imageHint: 'leaking pipe',
         categories: ['Plumbing', 'Kitchen'],
         createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       {
         title: 'Faulty Wiring in Master Bedroom Outlet',
@@ -231,6 +233,7 @@ export function Dashboard() {
         imageHint: 'faulty wiring',
         categories: ['Electrical', 'Safety Hazard'],
         createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
     ];
 
@@ -402,4 +405,8 @@ export function Dashboard() {
 
     
 }
+    
+
+    
+
     

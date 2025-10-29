@@ -13,7 +13,10 @@ export type Defect = {
   imageHint: string;
   status: 'Open' | 'In Progress' | 'Closed';
   createdAt: Timestamp; // Changed to Firestore Timestamp
+  updatedAt: Timestamp;
   categories?: string[];
   // This will be used on the client side after converting the Timestamp
   createdAtDate?: Date;
 };
+
+    
