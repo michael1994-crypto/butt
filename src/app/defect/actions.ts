@@ -2,7 +2,7 @@
 
 import { getAdminFirestore } from '@/firebase/admin';
 import { revalidatePath } from 'next/cache';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin';
 
 // This function needs to initialize firebase since it is a server action
 // and is not part of the react component tree.
