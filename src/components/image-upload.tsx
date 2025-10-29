@@ -26,8 +26,37 @@ export function ImageUpload({ onImageSelect, initialImage }: ImageUploadProps) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const result = e.target?.result as string;
-        setImagePreview(result);
-        onImageSelect(result);
+
+        const img = document.createElement('img');
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1920;
+          const MAX_HEIGHT = 1080;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8); // Compress to JPEG with 80% quality
+            setImagePreview(dataUrl);
+            onImageSelect(dataUrl);
+          }
+        };
+        img.src = result;
       };
       reader.readAsDataURL(file);
     }
@@ -92,7 +121,7 @@ export function ImageUpload({ onImageSelect, initialImage }: ImageUploadProps) {
           <p className="mt-4 font-semibold">
             Drag & drop an image here, or click to select
           </p>
-          <p className="text-sm">PNG, JPG, GIF up to 5MB</p>
+          <p className="text-sm">Images will be resized and compressed</p>
         </div>
       )}
       <div
