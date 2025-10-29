@@ -16,7 +16,8 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const firestore = useFirestore();
   const router = useRouter();
   const pathname = usePathname();
-  const [isRouting, setIsRouting] = useState(true);
+  // Start with a loading state that reflects the initial checks
+  const [authStatus, setAuthStatus] = useState<'loading' | 'routing' | 'finished'>('loading');
 
   const userDocRef = useMemoFirebase(
     () => (firestore && user?.uid ? doc(firestore, 'users', user.uid) : null),
@@ -27,62 +28,71 @@ export function AuthGuard({ children }: AuthGuardProps) {
     useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
+    // Primary loading check: Wait for user and profile data to be resolved.
     const isAssetLoading = isUserLoading || (user && isProfileLoading);
     if (isAssetLoading) {
-      setIsRouting(true); // Keep showing loading indicator while we check things
+      setAuthStatus('loading');
       return;
     }
 
-    // If no user is authenticated, redirect to the login page
+    setAuthStatus('routing'); // Assets are loaded, now determine routing.
+
+    // Scenario 1: No user is authenticated.
     if (!user) {
-      router.push('/login');
+      if (pathname !== '/login' && pathname !== '/signup') {
+        router.push('/login');
+      } else {
+        setAuthStatus('finished'); // Already on a public auth page.
+      }
       return;
     }
-    
-    // User is authenticated, now check profile
+
+    // After this point, user is authenticated.
+
+    // Scenario 2: User exists, but profile document is not found (e.g., failed creation).
+    // Let's keep them on the page but a production app might handle this more gracefully.
     if (!userProfile) {
-        // This state can happen briefly after sign up. We wait for the profile.
-        // It can also happen if profile creation fails.
-        // For now, we wait, but a production app might have a timeout or error message here.
-        setIsRouting(true);
+        // For now, we assume this is a transient state and will be resolved.
+        // If this becomes a persistent issue, we'd need an error state.
+        setAuthStatus('loading'); // Wait for profile creation
         return;
     }
 
-    // If user has an unpaid subscription, redirect them to the subscribe page
+    // Scenario 3: User has an unpaid subscription.
     if (userProfile.subscriptionStatus === 'unpaid') {
       if (pathname !== '/subscribe') {
         router.push('/subscribe');
       } else {
-        setIsRouting(false); // We are on the correct page, stop routing
+        setAuthStatus('finished'); // Already on the subscription page.
       }
       return;
     }
 
-    // If user is paid...
+    // Scenario 4: User is paid.
     if (userProfile.subscriptionStatus === 'paid') {
-       // and on a public/auth page, redirect them to the dashboard
+      // Redirect away from public/auth pages.
       if (pathname === '/login' || pathname === '/signup' || pathname === '/subscribe') {
-          router.push('/');
+        router.push('/');
       } else {
-        // otherwise, they are on a protected page and can see the content
-        setIsRouting(false);
+        // User is on a protected page they have access to.
+        setAuthStatus('finished');
       }
       return;
     }
-
+    
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
-  const isLoading = isUserLoading || (user && isProfileLoading) || isRouting;
+  const isLoading = authStatus === 'loading' || authStatus === 'routing';
 
   if (isLoading) {
     return (
       <div className="flex h-dvh items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4">{isUserLoading || isProfileLoading ? 'Verifying access...' : 'Redirecting...'}</p>
+        <p className="ml-4">{authStatus === 'loading' ? 'Verifying access...' : 'Redirecting...'}</p>
       </div>
     );
   }
   
-  // If we've finished routing checks and aren't loading, render the children
+  // If all checks passed and no redirect was needed, render the children.
   return <>{children}</>;
 }
