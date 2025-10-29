@@ -38,6 +38,7 @@ import {
   setDoc,
   addDoc,
   where,
+  collectionGroup,
 } from 'firebase/firestore';
 import type { Defect, Report } from '@/lib/types';
 import { ReportList } from '@/components/report-list';
@@ -77,14 +78,14 @@ function useReports() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const reportsCollectionRef = useMemoFirebase(
-    () => (user && firestore ? collection(firestore, 'reports') : null),
-    [user, firestore]
+  const reportsCollectionGroup = useMemoFirebase(
+    () => (firestore ? collectionGroup(firestore, 'reports') : null),
+    [firestore]
   );
   
   const reportsQuery = useMemoFirebase(
-    () => (reportsCollectionRef && user?.uid ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
-    [reportsCollectionRef, user?.uid]
+    () => (reportsCollectionGroup && user?.uid ? query(reportsCollectionGroup, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
+    [reportsCollectionGroup, user?.uid]
   );
 
   useEffect(() => {
@@ -364,3 +365,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    

@@ -1,9 +1,8 @@
-
 {
   "indexes": [
     {
       "collectionGroup": "reports",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
           "fieldPath": "ownerId",
@@ -17,3 +16,5 @@
     }
   ]
 }
+
+    
