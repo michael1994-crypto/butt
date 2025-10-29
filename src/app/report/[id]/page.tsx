@@ -163,11 +163,6 @@ export default function ReportPage() {
   const [pageUrl, setPageUrl] = useState('');
   const [emailHref, setEmailHref] = useState('');
 
-  useEffect(() => {
-    // This will only run on the client, after hydration
-    setPageUrl(window.location.href);
-  }, []);
-
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
     [firestore, id]
@@ -178,6 +173,11 @@ export default function ReportPage() {
     isLoading: isReportLoading,
     error: reportError,
   } = useDoc<Report>(reportDocRef);
+
+  useEffect(() => {
+    // This will only run on the client, after hydration
+    setPageUrl(window.location.href);
+  }, []);
 
   useEffect(() => {
     if (reportData && pageUrl) {

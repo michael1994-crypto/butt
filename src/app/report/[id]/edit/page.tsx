@@ -6,8 +6,6 @@ import { useFirestore, useUser, useMemoFirebase, useDoc, useCollection } from '@
 import {
   doc,
   setDoc,
-  addDoc,
-  deleteDoc,
   collection,
   Timestamp,
   writeBatch,
@@ -48,6 +46,17 @@ function ReportEditor() {
   const [pageUrl, setPageUrl] = useState('');
   const [emailHref, setEmailHref] = useState('');
 
+  const reportDocRef = useMemoFirebase(
+    () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
+    [firestore, reportId]
+  );
+
+  const {
+    data: reportData,
+    isLoading: isReportLoading,
+    error: reportError,
+  } = useDoc<Report>(reportDocRef);
+
   useEffect(() => {
     // This will only run on the client, after hydration
     const url = window.location.href.replace('/edit', '');
@@ -60,18 +69,7 @@ function ReportEditor() {
       const body = encodeURIComponent(`Link to report: ${pageUrl}`);
       setEmailHref(`mailto:?subject=${subject}&body=${body}`);
     }
-  }, [reportData, pageUrl])
-
-  const reportDocRef = useMemoFirebase(
-    () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
-    [firestore, reportId]
-  );
-
-  const {
-    data: reportData,
-    isLoading: isReportLoading,
-    error: reportError,
-  } = useDoc<Report>(reportDocRef);
+  }, [reportData, pageUrl]);
   
   useEffect(() => {
     if (reportData) {
@@ -246,10 +244,10 @@ function ReportEditor() {
                     autoFocus
                 />
                 <div className="flex gap-2">
-                    <Button onClick={handleSaveReportName} size="icon" aria-label="Save report name"><Save className="h-5 w-5" /></Button>
-                    <Button variant="ghost" size="icon" aria-label="Cancel editing report name" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>
+                    <button onClick={handleSaveReportName} className={cn(buttonVariants({ size: 'icon' }))} aria-label="Save report name"><Save className="h-5 w-5" /></button>
+                    <button className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))} aria-label="Cancel editing report name" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>
                         <X className="h-5 w-5" />
-                    </Button>
+                    </button>
                 </div>
              </div>
           ) : (
@@ -267,9 +265,9 @@ function ReportEditor() {
       </div>
       
       <div className="mb-6 flex flex-wrap items-center gap-2">
-         <Button onClick={() => setSelectedDefectId('new')}>
+         <button onClick={() => setSelectedDefectId('new')} className={cn(buttonVariants())}>
             <Plus className="mr-2 h-4 w-4" /> Add Defect
-        </Button>
+        </button>
         <Link href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
           <File className="mr-2 h-4 w-4" /> Preview
         </Link>
