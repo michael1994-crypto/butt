@@ -115,22 +115,14 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
   }, [defect]);
 
   const handlePrint = () => {
-    // We can target the preview content for printing
-    const printContents = document.getElementById('report-preview-content')?.innerHTML;
-    const originalContents = document.body.innerHTML;
-    if (printContents) {
-      document.body.innerHTML = printContents;
-      window.print();
-      document.body.innerHTML = originalContents;
-      window.location.reload(); // Reload to restore scripts and styles
-    }
+    window.print();
   };
 
   const handleEmail = () => {
     if (!defect) return;
     const reportUrl = `${window.location.origin}/report/${defect.id}`;
     const subject = `Defect Report: ${defect.title}`;
-    const body = `View the defect report here: ${reportUrl}`;
+    const body = `Please find the defect report at the following link: ${reportUrl}`;
     window.location.href = `mailto:?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
@@ -147,12 +139,27 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
       <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
          <style>{`
           @media print {
-            body {
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
+            body > * {
+              display: none !important;
+            }
+            body > .radix-portal-root,
+            #report-preview-content,
+            #report-preview-content * {
+              display: block !important;
+              visibility: visible !important;
+            }
+            #report-preview-content {
+              position: absolute;
+              left: 0;
+              top: 0;
+              right: 0;
+              bottom: 0;
+              margin: 0;
+              padding: 0;
+              border: none;
+              box-shadow: none;
             }
             .no-print { display: none !important; }
-            main { margin: 0; padding: 0; box-shadow: none; border: none; }
           }
       `}</style>
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
