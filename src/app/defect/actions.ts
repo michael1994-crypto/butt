@@ -1,11 +1,30 @@
 'use server';
 
-import { getAdminFirestore } from '@/firebase/admin';
+import {
+  setDoc,
+  addDoc,
+  deleteDoc,
+  collection,
+  doc,
+  serverTimestamp,
+  Firestore,
+} from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { getSdks } from '@/firebase'; // Using client SDK
+import { initializeApp } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
+import { getFirestore } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
-// This function needs to initialize firebase since it is a server action
-// and is not part of the react component tree.
-const firestore = getAdminFirestore();
+// This function initializes a CLIENT-SIDE firestore instance for server actions
+// This is necessary to avoid conflicts with the admin SDK in Next.js
+function getClientFirestore() {
+  const app = initializeApp(firebaseConfig, 'server-action-app');
+  return getFirestore(app);
+}
+
+const firestore = getClientFirestore();
 
 export async function saveDefect(
   userId: string,
@@ -14,25 +33,51 @@ export async function saveDefect(
 ) {
   try {
     if (defectId) {
-      const defectRef = firestore.collection('users').doc(userId).collection('defects').doc(defectId);
-      await defectRef.update({
-        ...data,
-        updatedAt: new Date(),
+      const defectRef = doc(
+        firestore,
+        'users',
+        userId,
+        'defects',
+        defectId
+      );
+      // Use client SDK's setDoc with merge: true for updates
+      setDoc(
+        defectRef,
+        {
+          ...data,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      ).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: defectRef.path,
+          operation: 'update',
+          requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
     } else {
-      const defectsRef = firestore.collection('users').doc(userId).collection('defects');
-      await defectsRef.add({
+      const defectsCollection = collection(firestore, 'users', userId, 'defects');
+      // Use client SDK's addDoc for creation
+      addDoc(defectsCollection, {
         ...data,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: defectsCollection.path,
+          operation: 'create',
+          requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
     }
-    revalidatePath('/'); // Revalidate the homepage to show the new/updated defect
+    revalidatePath('/'); // Revalidate the homepage
     return { success: true };
   } catch (error) {
-    console.error('Error saving defect:', error);
+    console.error('Error in saveDefect action:', error);
     if (error instanceof Error) {
-        return { success: false, error: error.message };
+      return { success: false, error: error.message };
     }
     return { success: false, error: 'Failed to save defect.' };
   }
@@ -40,14 +85,20 @@ export async function saveDefect(
 
 export async function deleteDefect(userId: string, defectId: string) {
   try {
-    const defectRef = firestore.collection('users').doc(userId).collection('defects').doc(defectId);
-    await defectRef.delete();
+    const defectRef = doc(firestore, 'users', userId, 'defects', defectId);
+    deleteDoc(defectRef).catch(async (serverError) => {
+      const permissionError = new FirestorePermissionError({
+        path: defectRef.path,
+        operation: 'delete',
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
     revalidatePath('/');
     return { success: true };
   } catch (error) {
-    console.error('Error deleting defect: ', error);
-     if (error instanceof Error) {
-        return { success: false, error: error.message };
+    console.error('Error deleting defect:', error);
+    if (error instanceof Error) {
+      return { success: false, error: error.message };
     }
     return { success: false, error: 'Failed to delete defect.' };
   }
