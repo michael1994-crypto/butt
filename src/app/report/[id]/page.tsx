@@ -121,6 +121,7 @@ function DefectItem({
             <div className="pt-0.5">
               <SeverityBadge severity={defect.severity} />
             </div>
+  
           </div>
         </div>
 
@@ -229,10 +230,6 @@ export default function ReportPage() {
     notFound();
   }
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   return (
     <div className="min-h-screen bg-background p-4 sm:p-8">
       <style>{`
@@ -271,7 +268,7 @@ export default function ReportPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handlePrint}>
+                <DropdownMenuItem onClick={() => window.print()}>
                   <Printer className="mr-2 h-4 w-4" />
                   Print / Save as PDF
                 </DropdownMenuItem>
