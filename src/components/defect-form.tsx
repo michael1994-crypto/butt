@@ -1,21 +1,16 @@
 'use client';
 
-import { useEffect, useState, useTransition, useCallback } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import Link from 'next/link';
 import {
   Loader2,
   MapPin,
   Sparkles,
   User,
-  FileText,
   Trash2,
-  Save,
-  Calendar,
 } from 'lucide-react';
-import { format } from 'date-fns';
 
 import type { Defect, Severity } from '@/lib/types';
 import { getSummaryForDescription } from '@/app/actions';
@@ -23,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -52,18 +46,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Separator } from './ui/separator';
-import Image from 'next/image';
 
 const defectSchema = z.object({
   title: z.string().min(1, 'Title is required.'),
@@ -78,7 +60,7 @@ const defectSchema = z.object({
 
 type DefectFormData = z.infer<typeof defectSchema>;
 
-const emptyDefect: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'> = {
+export const emptyDefect: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'reportId' | 'updatedAt'> = {
   title: '',
   description: '',
   location: '',
@@ -91,215 +73,22 @@ const emptyDefect: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate'> = {
 };
 
 interface DefectFormProps {
-  defect?: (Defect & { createdAtDate: Date }) | null;
+  defect?: Defect | null;
   onSave: (
-    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint'>
+    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint' | 'reportId' | 'updatedAt'>,
+    defectId?: string
   ) => void;
   onCancel: () => void;
-  isAddingNew: boolean;
   onDelete: (id: string) => void;
-}
-
-function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } }) {
-  const [reportGeneratedDate, setReportGeneratedDate] = useState('');
-  const [defectReportedDate, setDefectReportedDate] = useState('');
-
-  useEffect(() => {
-    setReportGeneratedDate(format(new Date(), 'PPp'));
-    if (defect?.createdAtDate) {
-      setDefectReportedDate(format(defect.createdAtDate, 'PPP p'));
-    }
-  }, [defect]);
-
-  const handlePrint = useCallback(() => {
-    const printContent = document.getElementById('report-preview-content');
-    if (printContent) {
-      const originalContents = document.body.innerHTML;
-      const printHtml = printContent.innerHTML;
-      
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-          printWindow.document.write(`
-              <html>
-                  <head>
-                      <title>Defect Report</title>
-                      <link rel="stylesheet" href="/globals.css">
-                      <style>
-                          @media print {
-                              body {
-                                  -webkit-print-color-adjust: exact;
-                                  print-color-adjust: exact;
-                              }
-                          }
-                      </style>
-                  </head>
-                  <body class="p-8">${printHtml}</body>
-              </html>
-          `);
-          printWindow.document.close();
-          printWindow.focus();
-          setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-          }, 250);
-      }
-    }
-  }, []);
-  
-  const handleEmail = useCallback(() => {
-    const reportUrl = `${window.location.origin}/report/${defect.id}`;
-    const subject = `Defect Report: ${defect.title}`;
-    const body = `Please find the defect report attached or view it online here:\n${reportUrl}`;
-    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [defect]);
-  
-
-  return (
-     <DialogContent className="max-w-4xl h-[90dvh] flex flex-col">
-      <DialogHeader>
-        <DialogTitle>Report Preview</DialogTitle>
-        <DialogDescription>
-          This is a preview of what the generated report will look like.
-        </DialogDescription>
-      </DialogHeader>
-      <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
-      <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
-        <header className="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 border-b p-6">
-          <div className="flex items-center gap-4">
-            <FileText className="h-10 w-10 text-primary" />
-            <div>
-              <h1 className="font-headline text-3xl font-bold">Defect Report</h1>
-              <p className="text-muted-foreground">ID: {defect.id}</p>
-            </div>
-          </div>
-        </header>
-
-        <div className="p-6 md:p-8">
-          <Card className="border-0 shadow-none">
-            <CardHeader className="px-0">
-              <CardTitle className="font-headline text-2xl">
-                {defect.title}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-0">
-              <div className="mb-6">
-                {defect.image && (
-                <Image
-                  src={defect.image}
-                  alt={defect.title}
-                  width={800}
-                  height={600}
-                  className="w-full rounded-lg object-cover"
-                  data-ai-hint={defect.imageHint}
-                />
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-sm">
-                <div className="flex items-start gap-3">
-                  <Calendar className="h-5 w-5 flex-shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold">Date Reported</p>
-                    <p className="text-muted-foreground h-5">
-                      {defectReportedDate}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 flex-shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold">Location</p>
-                    <p className="text-muted-foreground">{defect.location}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <User className="h-5 w-5 flex-shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold">Assignee</p>
-                    <p className="text-muted-foreground">
-                      {defect.assignee || 'Unassigned'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <FileText className="h-5 w-5 flex-shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold">Status</p>
-                    <Badge
-                      variant={
-                        defect.status === 'Closed' ? 'secondary' : 'default'
-                      }
-                    >
-                      {defect.status}
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="pt-0.5">
-                    <SeverityBadge severity={defect.severity} />
-                  </div>
-                </div>
-              </div>
-
-              <Separator className="my-8" />
-
-              <div>
-                <h3 className="font-headline text-xl font-semibold mb-4">
-                  Description
-                </h3>
-                <p className="text-base leading-relaxed text-foreground/80">
-                  {defect.description}
-                </p>
-              </div>
-
-              {defect.categories && defect.categories.length > 0 && (
-                <>
-                  <Separator className="my-8" />
-                  <div>
-                    <h3 className="font-headline text-xl font-semibold mb-4">
-                      Categories
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {defect.categories.map((cat) => (
-                        <Badge key={cat} variant="outline">
-                          {cat}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-        <footer className="border-t p-6 text-center text-xs text-muted-foreground h-8">
-          <p>
-            Report generated by Defect Plus on {reportGeneratedDate}
-          </p>
-        </footer>
-      </main>
-      </div>
-       <DialogFooter className="pt-4 border-t no-print">
-          <DialogClose asChild>
-             <Button type="button" variant="secondary">
-              Close
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-    </DialogContent>
-  );
+  isSaving: boolean;
 }
 
 export function DefectForm({
   defect,
   onSave,
   onCancel,
-  isAddingNew,
   onDelete,
+  isSaving,
 }: DefectFormProps) {
   const [isSummarizing, startTransition] = useTransition();
   const [imagePreview, setImagePreview] = useState<string | null>(
@@ -308,9 +97,9 @@ export function DefectForm({
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>(
     defect?.categories ?? []
   );
-  const [formattedDate, setFormattedDate] = useState('');
 
-  const formValues = isAddingNew || !defect ? emptyDefect : defect;
+  const isAddingNew = !defect;
+  const formValues = isAddingNew ? emptyDefect : defect;
 
   const {
     register,
@@ -327,19 +116,10 @@ export function DefectForm({
   });
 
   useEffect(() => {
-    const currentValues = isAddingNew || !defect ? emptyDefect : defect;
+    const currentValues = isAddingNew ? emptyDefect : defect;
     reset(currentValues);
     setImagePreview(currentValues.image ?? null);
     setSuggestedCategories(currentValues.categories ?? []);
-
-    if (defect && !isAddingNew) {
-      const date = defect.createdAtDate;
-      if (date) {
-        setFormattedDate(format(date, 'PP'));
-      }
-    } else {
-      setFormattedDate('');
-    }
   }, [defect, isAddingNew, reset]);
 
   const handleSummarize = () => {
@@ -357,14 +137,14 @@ export function DefectForm({
   };
 
   const processSubmit = (data: DefectFormData) => {
-    onSave({
-      ...data,
-      image: imagePreview || '',
-      categories: suggestedCategories,
-    });
-    if (isAddingNew) {
-      reset(data); // prevent form from being dirty after save
-    }
+    onSave(
+      {
+        ...data,
+        image: imagePreview || '',
+        categories: suggestedCategories,
+      },
+      defect?.id
+    );
   };
 
   const handleDeleteClick = () => {
@@ -373,37 +153,21 @@ export function DefectForm({
     }
   };
 
-  const formKey = defect?.id || 'new-defect';
-
   return (
     <form
       onSubmit={handleSubmit(processSubmit)}
       className="space-y-6"
-      key={formKey}
     >
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
-              <CardTitle className="font-headline text-2xl">
-                {isAddingNew ? 'New Report' : defect?.title}
+              <CardTitle className="font-headline text-xl">
+                {isAddingNew ? 'New Defect' : 'Edit Defect'}
               </CardTitle>
-              {!isAddingNew && defect && (
-                <CardDescription className="mt-1">
-                  ID: {defect.id} &middot; Reported on {formattedDate}
-                </CardDescription>
-              )}
             </div>
             {!isAddingNew && defect && (
               <div className="flex items-center gap-2">
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="sm">
-                       <FileText className="mr-2 h-4 w-4" /> Preview Report
-                    </Button>
-                  </DialogTrigger>
-                  <ReportPreview defect={defect} />
-                </Dialog>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="icon">
@@ -602,11 +366,11 @@ export function DefectForm({
           <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!isDirty || isSubmitting}>
-            {isSubmitting && (
+          <Button type="submit" disabled={!isDirty || isSaving}>
+            {isSaving && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
-            {isAddingNew ? 'Create Report' : 'Save Changes'}
+            {isAddingNew ? 'Add Defect' : 'Save Changes'}
           </Button>
         </CardFooter>
       </Card>

@@ -51,7 +51,8 @@
         "description",
         "location",
         "severity",
-        "assigneeId"
+        "assigneeId",
+        "reportId"
       ]
     },
     "Image": {
@@ -110,12 +111,17 @@
           "items": {
             "type": "string"
           }
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The user who created the report."
         }
       },
       "required": [
         "id",
         "reportName",
-        "generationDate"
+        "generationDate",
+        "ownerId"
       ]
     },
     "User": {
@@ -223,7 +229,7 @@
           "schema": {
             "$ref": "#/backend/entities/Report"
           },
-          "description": "Stores report documents.",
+          "description": "Stores report documents. Reports are public but can only be created by authenticated users. Defects within reports are owned by users.",
           "params": [
             {
               "name": "reportId",

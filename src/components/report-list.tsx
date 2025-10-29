@@ -2,37 +2,35 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { format } from 'date-fns';
-import type { Defect } from '@/lib/types';
+import type { Report } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Card, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { SeverityBadge } from '@/components/severity-badge';
-import { ClipboardList } from 'lucide-react';
+import { FileText, PlusCircle } from 'lucide-react';
 
-interface DefectListProps {
-  defects: (Defect & { createdAtDate: Date })[];
+interface ReportListProps {
+  reports: (Report & { generationDateDate: Date })[];
 }
 
-function DefectListItem({
-  defect,
+function ReportListItem({
+  report,
   isSelected,
 }: {
-  defect: Defect & { createdAtDate: Date };
+  report: Report & { generationDateDate: Date };
   isSelected: boolean;
 }) {
   const [formattedDate, setFormattedDate] = useState('');
 
   useEffect(() => {
-    if (defect.createdAtDate) {
-      setFormattedDate(format(defect.createdAtDate, 'PPP'));
+    if (report.generationDateDate) {
+      setFormattedDate(format(report.generationDateDate, 'PPP'));
     }
-  }, [defect.createdAtDate]);
+  }, [report.generationDateDate]);
 
   return (
-    <Link href={`/defect/${defect.id}`} className="block">
+    <Link href={`/report/${report.id}/edit`} className="block">
       <Card
         className={cn(
           'transition-all duration-200 hover:border-primary/50',
@@ -42,30 +40,19 @@ function DefectListItem({
         )}
       >
         <div className="flex items-start gap-4 p-4">
-          {defect.image ? (
-            <Image
-              src={defect.image}
-              alt={defect.title}
-              width={100}
-              height={75}
-              className="rounded-md object-cover aspect-[4/3]"
-              data-ai-hint={defect.imageHint}
-            />
-          ) : (
-            <div className="flex h-[75px] w-[100px] items-center justify-center rounded-md bg-muted aspect-[4/3]">
-              <ClipboardList className="h-8 w-8 text-muted-foreground" />
-            </div>
-          )}
+          <div className="flex h-[75px] w-[100px] items-center justify-center rounded-md bg-muted aspect-[4/3]">
+            <FileText className="h-8 w-8 text-muted-foreground" />
+          </div>
           <div className="flex-1">
             <CardTitle className="font-headline text-base leading-tight">
-              {defect.title}
+              {report.reportName}
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1 h-4">
               {formattedDate}
             </p>
-            <div className="mt-2">
-              <SeverityBadge severity={defect.severity} />
-            </div>
+             <p className="text-xs text-muted-foreground mt-2">
+              {report.defectIds?.length || 0} defect(s)
+            </p>
           </div>
         </div>
       </Card>
@@ -73,9 +60,9 @@ function DefectListItem({
   );
 }
 
-export function DefectList({ defects }: DefectListProps) {
+export function ReportList({ reports }: ReportListProps) {
   const pathname = usePathname();
-  const selectedDefectId = pathname.startsWith('/defect/')
+  const selectedReportId = pathname.startsWith('/report/')
     ? pathname.split('/')[2]
     : null;
 
@@ -83,20 +70,20 @@ export function DefectList({ defects }: DefectListProps) {
     <div className="flex flex-col h-full">
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-4">
-          {defects.length === 0 ? (
+          {reports.length === 0 ? (
             <div className="flex h-full min-h-[300px] items-center justify-center text-center text-muted-foreground">
               <p>
-                No defects reported yet.
+                No reports created yet.
                 <br />
                 Click 'New Report' to start.
               </p>
             </div>
           ) : (
-            defects.map((defect) => (
-              <DefectListItem
-                key={defect.id}
-                defect={defect}
-                isSelected={selectedDefectId === defect.id}
+            reports.map((report) => (
+              <ReportListItem
+                key={report.id}
+                report={report}
+                isSelected={selectedReportId === report.id}
               />
             ))
           )}

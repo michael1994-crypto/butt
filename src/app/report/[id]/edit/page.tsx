@@ -1,0 +1,279 @@
+'use client';
+
+import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useParams, notFound, useRouter } from 'next/navigation';
+import { useFirestore, useUser, useMemoFirebase, useDoc, useCollection } from '@/firebase';
+import {
+  doc,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  collection,
+  Timestamp,
+  writeBatch,
+  query,
+  where,
+} from 'firebase/firestore';
+import { Loader2, Plus, ArrowLeft, File } from 'lucide-react';
+import { DefectForm, emptyDefect } from '@/components/defect-form';
+import type { Defect, Report } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Image from 'next/image';
+import { SeverityBadge } from '@/components/severity-badge';
+import { Input } from '@/components/ui/input';
+
+function ReportEditor() {
+  const { id: reportId } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const [selectedDefectId, setSelectedDefectId] = useState<string | 'new' | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isReportNameEditing, setIsReportNameEditing] = useState(false);
+  const [reportName, setReportName] = useState('');
+
+  const reportDocRef = useMemoFirebase(
+    () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
+    [firestore, reportId]
+  );
+
+  const {
+    data: reportData,
+    isLoading: isReportLoading,
+    error: reportError,
+  } = useDoc<Report>(reportDocRef);
+  
+  useEffect(() => {
+    if (reportData) {
+      setReportName(reportData.reportName);
+    }
+  }, [reportData]);
+  
+  const defectsCollectionRef = useMemoFirebase(
+    () => (firestore && user ? collection(firestore, 'users', user.uid, 'defects') : null),
+    [firestore, user]
+  );
+
+  const defectsQuery = useMemoFirebase(
+    () => (defectsCollectionRef ? query(defectsCollectionRef, where('reportId', '==', reportId)) : null),
+    [defectsCollectionRef, reportId]
+  );
+  
+  const { data: defectsData, isLoading: areDefectsLoading } = useCollection<Defect>(defectsQuery);
+
+  const defects = useMemo(() => {
+    if (!defectsData) return [];
+    return defectsData.map(d => ({
+      ...d,
+      createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
+    }));
+  }, [defectsData]);
+  
+  const selectedDefect = useMemo(() => {
+    if (selectedDefectId === 'new' || !selectedDefectId) return null;
+    return defects.find(d => d.id === selectedDefectId) || null;
+  }, [selectedDefectId, defects]);
+
+  const handleSaveDefect = async (
+    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint' | 'reportId' | 'updatedAt'>,
+    defectId?: string
+  ) => {
+    if (!user || !firestore || !reportId) return;
+
+    setIsSaving(true);
+    
+    try {
+      const batch = writeBatch(firestore);
+      let newDefectId = defectId;
+
+      if (defectId) {
+        // Update existing defect
+        const defectDocRef = doc(firestore, 'users', user.uid, 'defects', defectId);
+        batch.set(defectDocRef, { ...data, updatedAt: Timestamp.now() }, { merge: true });
+      } else {
+        // Create new defect
+        const newDefectRef = doc(collection(firestore, 'users', user.uid, 'defects'));
+        newDefectId = newDefectRef.id;
+        batch.set(newDefectRef, {
+          ...data,
+          reportId: reportId,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        });
+      }
+      
+      // Update report's defectIds array
+      if (reportDocRef && newDefectId && !reportData?.defectIds.includes(newDefectId)) {
+        const updatedDefectIds = [...(reportData?.defectIds || []), newDefectId];
+        batch.update(reportDocRef, { defectIds: updatedDefectIds });
+      }
+
+      await batch.commit();
+
+      toast({
+        title: `Defect ${defectId ? 'updated' : 'added'}!`,
+      });
+      setSelectedDefectId(null);
+    } catch (e) {
+      console.error("Error saving defect:", e);
+      toast({
+        variant: 'destructive',
+        title: 'Uh oh! Something went wrong.',
+        description: e instanceof Error ? e.message : 'Could not save defect.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteDefect = async (defectId: string) => {
+    if (!user || !firestore || !reportDocRef) return;
+    try {
+      const batch = writeBatch(firestore);
+      const defectRefToDelete = doc(firestore, 'users', user.uid, 'defects', defectId);
+      batch.delete(defectRefToDelete);
+
+      // Remove from report's defectIds array
+      const updatedDefectIds = reportData?.defectIds.filter(id => id !== defectId);
+      batch.update(reportDocRef, { defectIds: updatedDefectIds });
+      
+      await batch.commit();
+
+      toast({
+        title: 'Defect Deleted',
+      });
+      setSelectedDefectId(null);
+    } catch (e) {
+      console.error("Error deleting defect:", e);
+      toast({
+        variant: 'destructive',
+        title: 'Error Deleting',
+        description: e instanceof Error ? e.message : 'Could not delete defect.',
+      });
+    }
+  };
+  
+  const handleSaveReportName = async () => {
+    if (!reportDocRef) return;
+    try {
+      await setDoc(reportDocRef, { reportName }, { merge: true });
+      toast({ title: 'Report name updated!' });
+      setIsReportNameEditing(false);
+    } catch (e) {
+       toast({ variant: 'destructive', title: 'Error saving name' });
+    }
+  };
+
+
+  if (isReportLoading || areDefectsLoading) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!reportData) {
+    notFound();
+  }
+
+  if (selectedDefectId) {
+    return (
+      <div className="p-4 sm:p-8">
+        <Button variant="ghost" onClick={() => setSelectedDefectId(null)} className="mb-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Report
+        </Button>
+        <DefectForm 
+          defect={selectedDefect}
+          onSave={handleSaveDefect}
+          onCancel={() => setSelectedDefectId(null)}
+          onDelete={handleDeleteDefect}
+          isSaving={isSaving}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-4 sm:p-8">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          {isReportNameEditing ? (
+             <div className="flex gap-2 items-center">
+                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="text-2xl font-bold font-headline h-11" />
+                <Button onClick={handleSaveReportName}>Save</Button>
+                <Button variant="ghost" onClick={() => setIsReportNameEditing(false)}>Cancel</Button>
+             </div>
+          ) : (
+            <h1 className="font-headline text-3xl font-bold cursor-pointer" onClick={() => setIsReportNameEditing(true)}>
+              {reportData.reportName}
+            </h1>
+          )}
+          <p className="text-muted-foreground">Editing Report</p>
+        </div>
+        <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/report/${reportId}`}>
+                <File className="mr-2 h-4 w-4" /> View Final Report
+              </Link>
+            </Button>
+            <Button onClick={() => setSelectedDefectId('new')}>
+                <Plus className="mr-2 h-4 w-4" /> Add Defect
+            </Button>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {defects.map(defect => (
+          <Card key={defect.id} className="cursor-pointer hover:border-primary" onClick={() => setSelectedDefectId(defect.id)}>
+            <CardHeader>
+              {defect.image && <Image src={defect.image} alt={defect.title} width={400} height={300} className="rounded-t-lg object-cover aspect-[4/3]" />}
+              <CardTitle>{defect.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <SeverityBadge severity={defect.severity} />
+              <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{defect.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+         {defects.length === 0 && (
+            <div className="col-span-full text-center py-16 text-muted-foreground">
+                <p>No defects yet.</p>
+                <Button variant="link" onClick={() => setSelectedDefectId('new')}>Add the first defect to this report.</Button>
+            </div>
+         )}
+      </div>
+
+    </div>
+  );
+}
+
+
+export default function EditReportPage() {
+  const { user, isUserLoading } = useUser();
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4">Authenticating user...</p>
+      </div>
+    );
+  }
+
+  if (user) {
+    return <ReportEditor />;
+  }
+
+  return (
+    <div className="flex h-dvh items-center justify-center">
+      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      <p className="ml-4">Preparing editor...</p>
+    </div>
+  );
+}

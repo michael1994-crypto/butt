@@ -13,6 +13,7 @@ import {
   Database,
   LogOut,
   RefreshCw,
+  FilePlus,
 } from 'lucide-react';
 import {
   useFirestore,
@@ -35,9 +36,10 @@ import {
   Timestamp,
   doc,
   setDoc,
+  addDoc,
 } from 'firebase/firestore';
-import type { Defect } from '@/lib/types';
-import { DefectList } from '@/components/defect-list';
+import type { Defect, Report } from '@/lib/types';
+import { ReportList } from '@/components/report-list';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import {
@@ -63,22 +65,22 @@ import { WithId } from '@/firebase/firestore/use-collection';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { signOut } from 'firebase/auth';
 
-// Custom hook to fetch defects
-function useDefects() {
+// Custom hook to fetch reports
+function useReports() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
-  const [defects, setDefects] = useState<WithId<Omit<Defect, 'id'>>[] | null>(null);
+  const [reports, setReports] = useState<WithId<Report>[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const defectsCollectionRef = useMemoFirebase(
-    () => (user && firestore ? collection(firestore, 'users', user.uid, 'defects') : null),
+  const reportsCollectionRef = useMemoFirebase(
+    () => (user && firestore ? collection(firestore, 'reports') : null),
     [user, firestore]
   );
   
-  const defectsQuery = useMemoFirebase(
-    () => (defectsCollectionRef ? query(defectsCollectionRef, orderBy('createdAt', 'desc')) : null),
-    [defectsCollectionRef]
+  const reportsQuery = useMemoFirebase(
+    () => (reportsCollectionRef ? query(reportsCollectionRef, orderBy('generationDate', 'desc')) : null),
+    [reportsCollectionRef]
   );
 
   useEffect(() => {
@@ -86,8 +88,8 @@ function useDefects() {
       setIsLoading(true);
       return;
     }
-    if (!user || !defectsQuery) {
-      setDefects([]);
+    if (!user || !reportsQuery) {
+      setReports([]);
       setIsLoading(false);
       return;
     }
@@ -95,26 +97,26 @@ function useDefects() {
     setIsLoading(true);
 
     const unsubscribe = onSnapshot(
-      defectsQuery,
+      reportsQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
-        const results: WithId<Omit<Defect, 'id'>>[] = [];
+        const results: WithId<Report>[] = [];
         snapshot.forEach((doc) => {
-          results.push({ ...(doc.data() as Omit<Defect, 'id'>), id: doc.id });
+          results.push({ ...(doc.data() as Report), id: doc.id });
         });
-        setDefects(results);
+        setReports(results);
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.error("Error fetching defects:", err);
+        console.error("Error fetching reports:", err);
         setError(err);
         setIsLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [defectsQuery, defectsCollectionRef, user, isUserLoading]);
+  }, [reportsQuery, user, isUserLoading]);
 
-  return { defects, isLoading, error };
+  return { reports, isLoading, error };
 }
 
 
@@ -125,79 +127,69 @@ export function Dashboard() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const { defects, isLoading: defectsLoading, error: defectsError } = useDefects();
-
-  const defectsCollection = useMemoFirebase(
-    () =>
-      user && firestore
-        ? collection(firestore, 'users', user.uid, 'defects')
-        : null,
-    [user, firestore]
-  );
+  const { reports, isLoading: reportsLoading, error: reportsError } = useReports();
+  const [isCreatingReport, setIsCreatingReport] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const handleCreateReport = async () => {
+    if (!user || !firestore) return;
+    setIsCreatingReport(true);
+    try {
+      const reportsCollection = collection(firestore, 'reports');
+      const newReport: Omit<Report, 'id'> = {
+        reportName: `New Report - ${new Date().toLocaleDateString()}`,
+        generationDate: Timestamp.now(),
+        defectIds: [],
+        ownerId: user.uid,
+      };
+      const docRef = await addDoc(reportsCollection, newReport);
+      router.push(`/report/${docRef.id}/edit`);
+    } catch (e) {
+      console.error("Error creating report:", e);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not create a new report.',
+      });
+      setIsCreatingReport(false);
+    }
+  };
+
 
   const handleBackup = () => {
-    if (!defects) return;
-    try {
-      const backupData = JSON.stringify(
-        defects.map((d) => ({
-          ...d,
-          // Convert Firestore Timestamps to ISO strings for serialization
-          createdAt: d.createdAt
-            ? (d.createdAt as Timestamp).toDate().toISOString()
-            : new Date().toISOString(),
-          updatedAt: d.updatedAt
-            ? (d.updatedAt as Timestamp).toDate().toISOString()
-            : new Date().toISOString(),
-        })),
-        null,
-        2
-      );
-      const blob = new Blob([backupData], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `defects-backup-${
-        new Date().toISOString().split('T')[0]
-      }.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Backup failed:', error);
-    }
+    // This would need to be updated to backup reports and their defects
+    console.log('Backup functionality needs to be updated.');
   };
   
 
   const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Restore functionality would need to be re-implemented to write to Firestore.
-    // This is a more complex operation involving parsing and batch writing.
-    // For now, we will disable this button's logic.
     console.log('Restore functionality needs Firestore implementation.');
   };
 
   const handleClearAll = async () => {
-    if (!defectsCollection || !firestore) return;
+    // This would need to be updated to clear reports and their defects
+     if (!firestore || !user) return;
     try {
-      const querySnapshot = await getDocs(defectsCollection);
+      const reportsSnapshot = await getDocs(query(collection(firestore, 'reports'), where('ownerId', '==', user.uid)));
+      const defectsSnapshot = await getDocs(query(collection(firestore, 'users', user.uid, 'defects')));
+      
       const batch = writeBatch(firestore);
-      querySnapshot.forEach((doc) => {
-        batch.delete(doc.ref);
-      });
+      reportsSnapshot.forEach(doc => batch.delete(doc.ref));
+      defectsSnapshot.forEach(doc => batch.delete(doc.ref));
+      
       await batch.commit();
+
       toast({
         title: 'Success',
-        description: 'All defects have been deleted.',
+        description: 'All reports and defects have been deleted.',
       });
     } catch (error) {
-      console.error('Error clearing defects:', error);
+      console.error('Error clearing data:', error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not delete defects. Please try again.',
+        description: 'Could not delete data. Please try again.',
       });
     }
   };
@@ -243,17 +235,17 @@ export function Dashboard() {
     }
   };
 
-  const defectsWithDate = useMemo(() =>
-    defects?.map((d) => ({
-      ...d,
-      createdAtDate: d.createdAt ? (d.createdAt as Timestamp).toDate() : new Date(),
-    })) || [], [defects]);
+  const reportsWithDate = useMemo(() =>
+    reports?.map((r) => ({
+      ...r,
+      generationDateDate: r.generationDate ? (r.generationDate as Timestamp).toDate() : new Date(),
+    })) || [], [reports]);
 
-  if (defectsLoading) {
+  if (reportsLoading) {
     return (
       <div className="flex h-dvh w-full flex-col items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-muted-foreground">Loading Your Defects...</p>
+        <p className="mt-4 text-muted-foreground">Loading Your Reports...</p>
       </div>
     );
   }
@@ -298,10 +290,13 @@ export function Dashboard() {
           <div className="flex flex-col border-r">
             <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
               <div className="flex items-center gap-2">
-                <Button asChild variant="default">
-                  <Link href="/defect/new">
-                    <Plus className="mr-2 h-4 w-4" /> New Report
-                  </Link>
+                 <Button onClick={handleCreateReport} disabled={isCreatingReport}>
+                  {isCreatingReport ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FilePlus className="mr-2 h-4 w-4" />
+                  )}
+                  New Report
                 </Button>
               </div>
               <AlertDialog>
@@ -312,7 +307,7 @@ export function Dashboard() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={handleBackup}>
+                    <DropdownMenuItem onClick={handleBackup} disabled>
                       <Download className="mr-2 h-4 w-4" />
                       Backup Data
                     </DropdownMenuItem>
@@ -327,10 +322,10 @@ export function Dashboard() {
                     <AlertDialogTrigger asChild>
                       <DropdownMenuItem
                         className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                        disabled={!defects || defects.length === 0}
+                        disabled={!reports || reports.length === 0}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Clear All Defects
+                        Clear All Data
                       </DropdownMenuItem>
                     </AlertDialogTrigger>
                   </DropdownMenuContent>
@@ -341,7 +336,7 @@ export function Dashboard() {
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
                       This action cannot be undone. This will permanently delete
-                      all {defects?.length || 0} defects.
+                      all {reports?.length || 0} reports and their associated defects.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -354,7 +349,7 @@ export function Dashboard() {
               </AlertDialog>
             </div>
             <main className="flex-1 overflow-y-auto">
-              <DefectList defects={defectsWithDate} />
+              <ReportList reports={reportsWithDate} />
                <input
                   type="file"
                   ref={fileInputRef}
@@ -366,9 +361,9 @@ export function Dashboard() {
           </div>
            <div className="hidden md:flex items-center justify-center bg-gray-50/50">
              <div className="text-center text-gray-500">
-               <p>Select a defect to see details or</p>
-               <Button asChild variant="link" className="px-1">
-                <Link href="/defect/new">create a new one.</Link>
+               <p>Select a report to see details or</p>
+               <Button onClick={handleCreateReport} variant="link" className="px-1" disabled={isCreatingReport}>
+                create a new one.
                </Button>
              </div>
            </div>
