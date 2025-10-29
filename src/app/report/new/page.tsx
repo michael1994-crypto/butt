@@ -12,16 +12,21 @@ import { useFirestore, useUser } from '@/firebase';
 import type { Defect, Report } from '@/lib/types';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import { Button } from '@/components/ui/button';
-import { Loader2, Plus, ArrowLeft } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function NewReportPage() {
   const router = useRouter();
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
+  const [reportName, setReportName] = useState(
+    `New Report - ${new Date().toLocaleDateString()}`
+  );
   const [defects, setDefects] = useState<Defect[]>([]);
   const [selectedDefectIndex, setSelectedDefectIndex] = useState<
     number | 'new' | null
@@ -65,6 +70,14 @@ export default function NewReportPage() {
       });
       return;
     }
+     if (!reportName.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Cannot save report without a name',
+        description: 'Please provide a name for the report.',
+      });
+      return;
+    }
     setIsSaving(true);
     const batch = writeBatch(firestore);
 
@@ -85,7 +98,7 @@ export default function NewReportPage() {
     }
     
     const newReport: Omit<Report, 'id'> = {
-      reportName: `New Report - ${new Date().toLocaleDateString()}`,
+      reportName: reportName.trim(),
       generationDate: Timestamp.now(),
       defectIds: defectIds,
       ownerId: user.uid,
@@ -152,14 +165,25 @@ export default function NewReportPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="font-headline text-3xl font-bold">Create New Report</h1>
-        <div className="flex gap-2">
+      <div className="flex justify-between items-start sm:items-center mb-6 flex-col sm:flex-row gap-4">
+        <div>
+            <h1 className="font-headline text-3xl font-bold">Create New Report</h1>
+            <div className="mt-4">
+                <Label htmlFor="reportName">Report Name</Label>
+                <Input 
+                    id="reportName"
+                    value={reportName}
+                    onChange={(e) => setReportName(e.target.value)}
+                    className="max-w-sm"
+                />
+            </div>
+        </div>
+        <div className="flex gap-2 self-end sm:self-center">
           <Button onClick={() => setSelectedDefectIndex('new')}>
             <Plus className="mr-2 h-4 w-4" /> Add Defect
           </Button>
           <Button onClick={handleSaveReport} disabled={isSaving}>
-            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Save Report
           </Button>
         </div>
@@ -178,7 +202,7 @@ export default function NewReportPage() {
           </div>
         ))}
         {defects.length === 0 && (
-          <div className="col-span-full text-center py-16 text-muted-foreground">
+          <div className="col-span-full text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg">
             <p>No defects added yet.</p>
             <Button variant="link" onClick={() => setSelectedDefectIndex('new')}>
               Add the first defect to this report.

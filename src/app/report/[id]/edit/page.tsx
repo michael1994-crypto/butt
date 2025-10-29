@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -168,7 +168,10 @@ function ReportEditor() {
   };
   
   const handleSaveReportName = () => {
-    if (!reportDocRef) return;
+    if (!reportDocRef || !reportName.trim()) {
+        toast({ variant: 'destructive', title: 'Report name cannot be empty' });
+        return;
+    }
     setDoc(reportDocRef, { reportName }, { merge: true }).then(() => {
         toast({ title: 'Report name updated!' });
         setIsReportNameEditing(false);
@@ -219,14 +222,19 @@ function ReportEditor() {
         <div>
           {isReportNameEditing ? (
              <div className="flex gap-2 items-center">
-                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="text-2xl font-bold font-headline h-11" />
-                <Button onClick={handleSaveReportName}>Save</Button>
-                <Button variant="ghost" onClick={() => setIsReportNameEditing(false)}>Cancel</Button>
+                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="text-2xl font-bold font-headline h-11" onKeyDown={(e) => e.key === 'Enter' && handleSaveReportName()} />
+                <Button onClick={handleSaveReportName} size="icon"><Save className="h-4 w-4" /></Button>
+                <Button variant="ghost" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>Cancel</Button>
              </div>
           ) : (
-            <h1 className="font-headline text-3xl font-bold cursor-pointer" onClick={() => setIsReportNameEditing(true)}>
-              {reportData.reportName}
-            </h1>
+            <div className="flex items-center gap-2">
+                <h1 className="font-headline text-3xl font-bold">
+                {reportData.reportName}
+                </h1>
+                <Button variant="ghost" size="icon" onClick={() => setIsReportNameEditing(true)}>
+                    <Pencil className="h-5 w-5" />
+                </Button>
+            </div>
           )}
           <p className="text-muted-foreground">Editing Report</p>
         </div>
