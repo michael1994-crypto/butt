@@ -2,7 +2,6 @@
 
 import { getAdminFirestore } from '@/firebase/admin';
 import { revalidatePath } from 'next/cache';
-import { FieldValue } from 'firebase-admin';
 
 // This function needs to initialize firebase since it is a server action
 // and is not part of the react component tree.
@@ -18,14 +17,14 @@ export async function saveDefect(
       const defectRef = firestore.collection('users').doc(userId).collection('defects').doc(defectId);
       await defectRef.update({
         ...data,
-        updatedAt: FieldValue.serverTimestamp(),
+        updatedAt: new Date(),
       });
     } else {
       const defectsRef = firestore.collection('users').doc(userId).collection('defects');
       await defectsRef.add({
         ...data,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
     }
     revalidatePath('/'); // Revalidate the homepage to show the new/updated defect
