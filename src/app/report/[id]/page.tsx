@@ -20,7 +20,7 @@ import {
 import { format } from 'date-fns';
 import Link from 'next/link';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -40,6 +40,7 @@ import {
   useCollection,
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 function DefectItem({
   defect,
@@ -261,28 +262,30 @@ export default function ReportPage() {
             </div>
           </div>
           <div className="no-print flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save PDF
-            </Button>
-            <Button variant="outline" asChild>
-                <a
-                  href={`mailto:?subject=${encodeURIComponent(
-                    `Defect Report: ${reportData.reportName}`
-                  )}&body=${encodeURIComponent(
-                    `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
-                  )}`}
-                >
-                  <Mail className="mr-2 h-4 w-4" />
-                  Email Report
-                </a>
-            </Button>
             <Button variant="outline" asChild>
               <Link href={`/report/${id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" />
                 Edit Report
               </Link>
             </Button>
+             <a
+              href={`mailto:?subject=${encodeURIComponent(
+                `Defect Report: ${reportData.reportName}`
+              )}&body=${encodeURIComponent(
+                `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
+              )}`}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Email Report
+            </a>
+            <button
+              onClick={() => window.print()}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+              <Printer className="mr-2 h-4 w-4" />
+              Print / Save PDF
+            </button>
              <Button variant="outline" asChild>
               <Link href="/">
                 <Home className="mr-2 h-4 w-4" />

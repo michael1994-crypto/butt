@@ -18,7 +18,7 @@ import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pe
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
@@ -32,6 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
 
 function ReportEditor() {
@@ -227,7 +228,7 @@ function ReportEditor() {
       <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
         <div className="flex-grow">
           {isReportNameEditing ? (
-             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center w-full">
                 <Input 
                     value={reportName} 
                     onChange={e => setReportName(e.target.value)} 
@@ -261,18 +262,17 @@ function ReportEditor() {
              <Button variant="outline" asChild>
                 <Link href={`/report/${reportId}`}><File className="mr-2 h-4 w-4" /> Preview</Link>
             </Button>
-            <Button variant="outline" asChild>
-                 <a
-                    href={`mailto:?subject=${encodeURIComponent(
-                      `Defect Report: ${reportData.reportName}`
-                    )}&body=${encodeURIComponent(
-                      `Link to report: ${pageUrl}`
-                    )}`}
-                  >
-                    <Mail className="mr-2 h-4 w-4" />
-                    Email
-                  </a>
-            </Button>
+            <a
+              href={`mailto:?subject=${encodeURIComponent(
+                `Defect Report: ${reportData.reportName}`
+              )}&body=${encodeURIComponent(
+                `Link to report: ${pageUrl}`
+              )}`}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Email
+            </a>
              <Button variant="outline" asChild>
                 <Link href="/"><Home className="mr-2 h-4 w-4" /> Dashboard</Link>
             </Button>
