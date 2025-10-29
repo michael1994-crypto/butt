@@ -83,7 +83,7 @@ function useReports() {
   );
   
   const reportsQuery = useMemoFirebase(
-    () => (reportsCollectionRef ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
+    () => (reportsCollectionRef && user?.uid ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
     [reportsCollectionRef, user?.uid]
   );
 
