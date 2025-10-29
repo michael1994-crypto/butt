@@ -11,6 +11,7 @@ import {
   Trash2,
   Settings,
   Database,
+  LogOut,
 } from 'lucide-react';
 import {
   useFirestore,
@@ -18,9 +19,6 @@ import {
   useAuth,
   useMemoFirebase,
 } from '@/firebase';
-import {
-  initiateAnonymousSignIn,
-} from '@/firebase/non-blocking-login';
 import {
   collection,
   writeBatch,
@@ -60,6 +58,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { WithId } from '@/firebase/firestore/use-collection';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { signOut } from 'firebase/auth';
 
 // Custom hook to fetch defects
 function useDefects() {
@@ -119,7 +119,7 @@ function useDefects() {
 export function Dashboard() {
   const auth = useAuth();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -135,11 +135,6 @@ export function Dashboard() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!user && !isUserLoading) {
-      initiateAnonymousSignIn(auth);
-    }
-  }, [user, isUserLoading, auth]);
 
   const handleBackup = () => {
     if (!defects) return;
@@ -281,13 +276,27 @@ export function Dashboard() {
     }
   };
 
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error('Error signing out:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not sign out. Please try again.',
+      });
+    }
+  };
+
   const defectsWithDate = useMemo(() =>
     defects?.map((d) => ({
       ...d,
       createdAtDate: d.createdAt ? (d.createdAt as Timestamp).toDate() : new Date(),
     })) || [], [defects]);
 
-  if (isUserLoading || defectsLoading) {
+  if (defectsLoading) {
     return (
       <div className="flex h-dvh w-full flex-col items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -305,6 +314,25 @@ export function Dashboard() {
             <h1 className="font-headline text-2xl font-bold">
               <Link href="/">Defect Plus</Link>
             </h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <p className="text-sm text-muted-foreground hidden sm:block">{user?.email}</p>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || ''} />
+                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleSignOut}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -394,11 +422,4 @@ export function Dashboard() {
       </div>
     </div>
   );
-
-    
 }
-    
-
-    
-
-    

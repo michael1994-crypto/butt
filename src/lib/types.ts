@@ -19,4 +19,8 @@ export type Defect = {
   createdAtDate?: Date;
 };
 
-    
+export type UserProfile = {
+  id: string;
+  email: string;
+  subscriptionStatus: 'unpaid' | 'paid';
+};

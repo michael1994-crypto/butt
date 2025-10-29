@@ -1,5 +1,10 @@
+import { AuthGuard } from '@/components/auth-guard';
 import { Dashboard } from '@/components/dashboard';
 
 export default function HomePage() {
-  return <Dashboard />;
+  return (
+    <AuthGuard>
+      <Dashboard />
+    </AuthGuard>
+  );
 }

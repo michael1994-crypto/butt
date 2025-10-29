@@ -126,34 +126,32 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
+          "description": "Unique identifier for the User entity, from Firebase Auth."
         },
         "email": {
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
         },
-        "firstName": {
+        "subscriptionStatus": {
           "type": "string",
-          "description": "First name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "Last name of the user."
+          "description": "The user's current subscription status.",
+          "enum": [
+            "unpaid",
+            "paid"
+          ]
         }
       },
       "required": [
         "id",
         "email",
-        "firstName",
-        "lastName"
+        "subscriptionStatus"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
@@ -165,11 +163,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile information.  User documents are created via Firebase Authentication.",
+          "description": "Stores user profile information, including subscription status. User documents are created via Firebase Authentication and a corresponding client-side write.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user."
+              "description": "The unique identifier of the user from Firebase Auth."
             }
           ]
         }
