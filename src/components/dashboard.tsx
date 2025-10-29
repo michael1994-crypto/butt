@@ -30,6 +30,8 @@ import {
   CollectionReference,
   FirestoreError,
   QuerySnapshot,
+  query,
+  orderBy,
 } from 'firebase/firestore';
 import type { Defect } from '@/lib/types';
 import { DefectList } from '@/components/defect-list';
@@ -66,16 +68,19 @@ function useDefects() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const defectsCollection = useMemoFirebase(
+  const defectsQuery = useMemoFirebase(
     () =>
       user && firestore
-        ? collection(firestore, 'users', user.uid, 'defects')
+        ? query(
+            collection(firestore, 'users', user.uid, 'defects'),
+            orderBy('createdAt', 'desc')
+          )
         : null,
     [user, firestore]
   );
 
   useEffect(() => {
-    if (!defectsCollection) {
+    if (!defectsQuery) {
       setIsLoading(false);
       setDefects([]);
       return;
@@ -83,7 +88,7 @@ function useDefects() {
 
     setIsLoading(true);
     const unsubscribe = onSnapshot(
-      defectsCollection,
+      defectsQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
         const results: WithId<Omit<Defect, 'id'>>[] = [];
         snapshot.forEach((doc) => {
@@ -94,7 +99,7 @@ function useDefects() {
       },
       (err: FirestoreError) => {
         const permissionError = new FirestorePermissionError({
-          path: defectsCollection.path,
+          path: (defectsQuery as any)._query.path.canonicalString(),
           operation: 'list',
         });
         setError(permissionError);
@@ -104,7 +109,7 @@ function useDefects() {
     );
 
     return () => unsubscribe();
-  }, [defectsCollection]);
+  }, [defectsQuery]);
 
   return { defects, isLoading, error };
 }
@@ -304,4 +309,5 @@ export function Dashboard() {
       </div>
     </div>
   );
-}
+
+    
