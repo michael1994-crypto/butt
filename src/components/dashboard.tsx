@@ -63,7 +63,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 // Custom hook to fetch defects
 function useDefects() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const [defects, setDefects] = useState<WithId<Omit<Defect, 'id'>>[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -79,9 +79,13 @@ function useDefects() {
   );
 
   useEffect(() => {
-    if (!defectsQuery) {
+    if (isUserLoading) {
+      setIsLoading(true);
+      return;
+    }
+    if (!user || !defectsQuery) {
       setIsLoading(false);
-      setDefects([]);
+      setDefects([]); // No user, so no defects.
       return;
     }
 
@@ -97,8 +101,7 @@ function useDefects() {
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // Use the stable collection path from the collection reference
-        const path = defectsCollectionRef ? defectsCollectionRef.path : 'unknown_path';
+        const path = defectsCollectionRef ? defectsCollectionRef.path : `users/${user.uid}/defects`;
         const permissionError = new FirestorePermissionError({
           path: path,
           operation: 'list',
@@ -110,7 +113,7 @@ function useDefects() {
     );
 
     return () => unsubscribe();
-  }, [defectsQuery, defectsCollectionRef]);
+  }, [defectsQuery, defectsCollectionRef, user, isUserLoading]);
 
   return { defects, isLoading, error };
 }
@@ -207,7 +210,7 @@ export function Dashboard() {
       createdAtDate: d.createdAt ? d.createdAt.toDate() : new Date(),
     })) || [], [defects]);
 
-  if (isUserLoading || (defectsLoading && !defects)) {
+  if (isUserLoading || defectsLoading) {
     return (
       <div className="flex h-dvh w-full flex-col items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -313,3 +316,4 @@ export function Dashboard() {
 
     
 }
+    
