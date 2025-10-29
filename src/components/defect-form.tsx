@@ -116,7 +116,7 @@ function ReportPreview({ defect }: { defect: Defect & { createdAtDate: Date } })
       <DialogHeader>
         <DialogTitle>Report Preview</DialogTitle>
         <DialogDescription>
-          This is a preview of the generated report.
+          This is a preview of what the generated report will look like.
         </DialogDescription>
       </DialogHeader>
       <div id="report-preview-content" className="flex-1 overflow-y-auto p-2 border rounded-lg">
@@ -356,7 +356,7 @@ export function DefectForm({
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button variant="outline" size="sm">
-                       <FileText className="mr-2 h-4 w-4" /> Export Report
+                       <FileText className="mr-2 h-4 w-4" /> Preview Report
                     </Button>
                   </DialogTrigger>
                   <ReportPreview defect={defect} />
