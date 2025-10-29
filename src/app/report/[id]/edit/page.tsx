@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail, X } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -219,26 +219,36 @@ function ReportEditor() {
   return (
     <div className="p-4 sm:p-8">
       <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
-        <div>
+        <div className="flex-grow">
           {isReportNameEditing ? (
-             <div className="flex gap-2 items-center">
-                <Input value={reportName} onChange={e => setReportName(e.target.value)} className="font-headline text-3xl font-bold h-12 w-full max-w-md" onKeyDown={(e) => e.key === 'Enter' && handleSaveReportName()} />
-                <Button onClick={handleSaveReportName} size="icon"><Save className="h-4 w-4" /></Button>
-                <Button variant="ghost" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>Cancel</Button>
+             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                <Input 
+                    value={reportName} 
+                    onChange={e => setReportName(e.target.value)} 
+                    className="font-headline text-3xl font-bold h-14 flex-grow" 
+                    onKeyDown={(e) => e.key === 'Enter' && handleSaveReportName()}
+                    autoFocus
+                />
+                <div className="flex gap-2">
+                    <Button onClick={handleSaveReportName} size="icon" aria-label="Save report name"><Save className="h-5 w-5" /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Cancel editing report name" onClick={() => { setIsReportNameEditing(false); setReportName(reportData.reportName); }}>
+                        <X className="h-5 w-5" />
+                    </Button>
+                </div>
              </div>
           ) : (
-            <div className="flex items-center gap-2">
-                <h1 className="font-headline text-3xl font-bold">
-                {reportData.reportName}
+            <div className="flex items-center gap-2 group">
+                <h1 className="font-headline text-3xl font-bold break-words min-w-0">
+                    {reportData.reportName}
                 </h1>
-                <Button variant="ghost" size="icon" onClick={() => setIsReportNameEditing(true)}>
+                <Button variant="ghost" size="icon" onClick={() => setIsReportNameEditing(true)} className="opacity-0 group-hover:opacity-100 transition-opacity">
                     <Pencil className="h-5 w-5" />
                 </Button>
             </div>
           )}
-          <p className="text-muted-foreground">Editing Report</p>
+          <p className="text-muted-foreground mt-1">Editing Report</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-shrink-0">
             <Button onClick={() => setSelectedDefectId('new')}>
                 <Plus className="mr-2 h-4 w-4" /> Add Defect
             </Button>
