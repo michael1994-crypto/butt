@@ -94,8 +94,8 @@ export function Dashboard() {
   }
 
   return (
-    <div className="grid h-dvh w-full md:grid-cols-[350px_1fr]">
-      <div className="flex h-dvh flex-col border-r bg-card font-body text-foreground">
+    <div className="flex h-dvh w-full flex-col">
+      <div className="flex h-dvh flex-col bg-card font-body text-foreground">
         <header className="flex h-16 shrink-0 items-center justify-between border-b px-6 shadow-sm">
           <div className="flex items-center gap-3">
             <ClipboardList className="h-8 w-8 text-primary" />
@@ -136,13 +136,6 @@ export function Dashboard() {
           <main className="flex-1 overflow-y-auto">
             <DefectList defects={defectsWithDate} />
           </main>
-        </div>
-      </div>
-       <div className="flex flex-col overflow-y-auto bg-background p-4 sm:p-6 md:p-8">
-        <div className="m-auto flex flex-col items-center justify-center text-center">
-            <ClipboardList className="h-16 w-16 text-muted-foreground/50" />
-            <h2 className="mt-4 font-headline text-2xl font-semibold">Welcome to Defect Plus</h2>
-            <p className="mt-2 text-muted-foreground">Select a defect from the list to view its details, or create a new one to get started.</p>
         </div>
       </div>
     </div>

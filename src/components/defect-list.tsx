@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import Link from 'next/link';
 import { format } from 'date-fns';
 import type { Defect } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -31,13 +30,12 @@ function DefectListItem({
   }, [defect.createdAtDate]);
 
   return (
-    <Link href={`/defect/${defect.id}`} className="block" prefetch={true}>
       <Card
         className={cn(
-          'cursor-pointer transition-all duration-200 hover:shadow-md',
+          'transition-all duration-200',
           isSelected
             ? 'border-primary ring-2 ring-primary/50'
-            : 'border-transparent hover:border-border'
+            : 'border-transparent'
         )}
       >
         <div className="flex items-start gap-4 p-4">
@@ -62,7 +60,6 @@ function DefectListItem({
           </div>
         </div>
       </Card>
-    </Link>
   );
 }
 
