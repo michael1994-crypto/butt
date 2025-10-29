@@ -112,8 +112,12 @@ function useReports() {
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.error("Error fetching reports:", err);
-        setError(err);
+        const permissionError = new FirestorePermissionError({
+          path: `collection group 'reports' for user ${user.uid}`,
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setError(permissionError);
         setIsLoading(false);
       }
     );
@@ -365,5 +369,3 @@ export function Dashboard() {
     </div>
   );
 }
-
-    
