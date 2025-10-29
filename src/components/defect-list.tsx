@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { Card, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SeverityBadge } from '@/components/severity-badge';
+import { ClipboardList } from 'lucide-react';
 
 interface DefectListProps {
   defects: (Defect & { createdAtDate: Date })[];
@@ -41,14 +42,20 @@ function DefectListItem({
         )}
       >
         <div className="flex items-start gap-4 p-4">
-          <Image
-            src={defect.image}
-            alt={defect.title}
-            width={100}
-            height={75}
-            className="rounded-md object-cover aspect-[4/3]"
-            data-ai-hint={defect.imageHint}
-          />
+          {defect.image ? (
+            <Image
+              src={defect.image}
+              alt={defect.title}
+              width={100}
+              height={75}
+              className="rounded-md object-cover aspect-[4/3]"
+              data-ai-hint={defect.imageHint}
+            />
+          ) : (
+            <div className="flex h-[75px] w-[100px] items-center justify-center rounded-md bg-muted aspect-[4/3]">
+              <ClipboardList className="h-8 w-8 text-muted-foreground" />
+            </div>
+          )}
           <div className="flex-1">
             <CardTitle className="font-headline text-base leading-tight">
               {defect.title}
