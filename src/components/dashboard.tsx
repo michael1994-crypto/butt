@@ -171,82 +171,6 @@ export function Dashboard() {
     }
   };
   
-  const handleSeedData = async () => {
-    if (!defectsCollection || !firestore) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Firestore is not available. Cannot seed data.',
-      });
-      return;
-    }
-
-    const seedDefects: Omit<Defect, 'id' | 'createdAtDate'>[] = [
-      {
-        title: 'Cracked Foundation in Basement',
-        description:
-          'A significant crack has appeared in the foundation wall of the basement, running vertically from the floor to about halfway up the wall. It appears to be about 1/4 inch wide at its widest point. Moisture is visible along the crack.',
-        location: 'Basement, North Wall',
-        severity: 'High',
-        assignee: 'Structural Team',
-        status: 'Open',
-        image: 'https://picsum.photos/seed/1/800/600',
-        imageHint: 'cracked wall',
-        categories: ['Structural', 'Water Damage'],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      },
-      {
-        title: 'Leaking Pipe Under Kitchen Sink',
-        description:
-          'A persistent drip is coming from the cold water supply line under the kitchen sink. The area under the sink is damp and shows signs of water damage on the cabinet floor. The leak appears to be coming from the valve.',
-        location: 'Kitchen, Under Sink',
-        severity: 'Medium',
-        assignee: 'Plumbing Crew',
-        status: 'In Progress',
-        image: 'https://picsum.photos/seed/2/800/600',
-        imageHint: 'leaking pipe',
-        categories: ['Plumbing', 'Kitchen'],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      },
-      {
-        title: 'Faulty Wiring in Master Bedroom Outlet',
-        description:
-          'The top socket of the outlet on the east wall of the master bedroom is not working. There is a slight burning smell when an appliance is plugged in. The outlet cover is discolored and warm to the touch.',
-        location: 'Master Bedroom, East Wall',
-        severity: 'Critical',
-        assignee: 'Elecrician',
-        status: 'Open',
-        image: 'https://picsum.photos/seed/3/800/600',
-        imageHint: 'faulty wiring',
-        categories: ['Electrical', 'Safety Hazard'],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      },
-    ];
-
-    try {
-      const batch = writeBatch(firestore);
-      seedDefects.forEach((defectData) => {
-        const docRef = collection(defectsCollection.firestore, defectsCollection.path);
-        // We need to call `doc()` on collection to get a new doc ref for each item
-        batch.set(doc(docRef), defectData);
-      });
-      await batch.commit();
-      toast({
-        title: 'Success',
-        description: `${seedDefects.length} sample defects have been created.`,
-      });
-    } catch (error) {
-      console.error('Error seeding data:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error Seeding Data',
-        description: 'Could not create sample defects. Please try again.',
-      });
-    }
-  };
 
   const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
     // Restore functionality would need to be re-implemented to write to Firestore.
@@ -398,10 +322,6 @@ export function Dashboard() {
                     >
                       <Upload className="mr-2 h-4 w-4" />
                       Restore Data
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleSeedData}>
-                      <Database className="mr-2 h-4 w-4" />
-                      Seed Data
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <AlertDialogTrigger asChild>
