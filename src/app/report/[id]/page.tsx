@@ -40,13 +40,6 @@ import {
   useCollection,
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 
 function DefectItem({
   defect,
@@ -267,45 +260,35 @@ export default function ReportPage() {
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
           </div>
-          <div className="no-print">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => window.print()}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print / Save as PDF
-                </DropdownMenuItem>
-                 <DropdownMenuItem asChild>
-                  <a
-                    href={`mailto:?subject=${encodeURIComponent(
-                      `Defect Report: ${reportData.reportName}`
-                    )}&body=${encodeURIComponent(
-                      `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
-                    )}`}
-                  >
-                    <Mail className="mr-2 h-4 w-4" />
-                    Email Report
-                  </a>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                   <Link href={`/report/${id}/edit`}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Edit Report
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                   <Link href="/">
-                    <Home className="mr-2 h-4 w-4" />
-                    Return to Dashboard
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <div className="no-print flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-2 h-4 w-4" />
+              Print / Save PDF
+            </Button>
+            <Button variant="outline" asChild>
+                <a
+                  href={`mailto:?subject=${encodeURIComponent(
+                    `Defect Report: ${reportData.reportName}`
+                  )}&body=${encodeURIComponent(
+                    `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
+                  )}`}
+                >
+                  <Mail className="mr-2 h-4 w-4" />
+                  Email Report
+                </a>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/report/${id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit Report
+              </Link>
+            </Button>
+             <Button variant="outline" asChild>
+              <Link href="/">
+                <Home className="mr-2 h-4 w-4" />
+                Dashboard
+              </Link>
+            </Button>
           </div>
         </header>
 

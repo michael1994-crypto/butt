@@ -254,31 +254,15 @@ function ReportEditor() {
           )}
           <p className="text-muted-foreground mt-1">Editing Report</p>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0 self-start sm:self-center">
             <Button onClick={() => setSelectedDefectId('new')}>
                 <Plus className="mr-2 h-4 w-4" /> Add Defect
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/report/${reportId}`}>
-                    <File className="mr-2 h-4 w-4" />
-                    Preview Report
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/">
-                    <Home className="mr-2 h-4 w-4" />
-                    Return to Dashboard
-                  </Link>
-                </DropdownMenuItem>
-                 <DropdownMenuItem asChild>
-                  <a
+             <Button variant="outline" asChild>
+                <Link href={`/report/${reportId}`}><File className="mr-2 h-4 w-4" /> Preview</Link>
+            </Button>
+            <Button variant="outline" asChild>
+                 <a
                     href={`mailto:?subject=${encodeURIComponent(
                       `Defect Report: ${reportData.reportName}`
                     )}&body=${encodeURIComponent(
@@ -286,11 +270,12 @@ function ReportEditor() {
                     )}`}
                   >
                     <Mail className="mr-2 h-4 w-4" />
-                    Email Report
+                    Email
                   </a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            </Button>
+             <Button variant="outline" asChild>
+                <Link href="/"><Home className="mr-2 h-4 w-4" /> Dashboard</Link>
+            </Button>
         </div>
       </div>
       
