@@ -161,6 +161,7 @@ export default function ReportPage() {
 
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
   const [pageUrl, setPageUrl] = useState('');
+  const [emailHref, setEmailHref] = useState('');
 
   useEffect(() => {
     // This will only run on the client, after hydration
@@ -177,6 +178,15 @@ export default function ReportPage() {
     isLoading: isReportLoading,
     error: reportError,
   } = useDoc<Report>(reportDocRef);
+
+  useEffect(() => {
+    if (reportData && pageUrl) {
+      const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
+      const body = encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`);
+      setEmailHref(`mailto:?subject=${subject}&body=${body}`);
+    }
+  }, [reportData, pageUrl]);
+
 
   const defectsCollectionRef = useMemoFirebase(
     () => (user && firestore ? collection(firestore, 'users', user.uid, 'defects') : null),
@@ -207,18 +217,6 @@ export default function ReportPage() {
       setReportGeneratedDate(format(new Date(), 'PPp'));
     }
   }, [reportData]);
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleEmail = () => {
-    if (!reportData) return;
-    const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
-    const body = encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`);
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-  };
-
 
   const isLoading = isReportLoading || areDefectsLoading;
   const error = reportError || defectsError;
@@ -279,12 +277,12 @@ export default function ReportPage() {
             <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
               <Pencil className="mr-2 h-4 w-4" /> Edit Report
             </Link>
-            <Button variant="outline" onClick={handleEmail}>
+            <a href={emailHref} className={cn(buttonVariants({ variant: 'outline' }))}>
               <Mail className="mr-2 h-4 w-4" /> Email Report
-            </Button>
-            <Button variant="outline" onClick={handlePrint}>
+            </a>
+            <button onClick={() => window.print()} className={cn(buttonVariants({ variant: 'outline' }))}>
               <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
-            </Button>
+            </button>
             <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
               <Home className="mr-2 h-4 w-4" /> Dashboard
             </Link>

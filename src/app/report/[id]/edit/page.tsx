@@ -46,11 +46,21 @@ function ReportEditor() {
   const [isReportNameEditing, setIsReportNameEditing] = useState(false);
   const [reportName, setReportName] = useState('');
   const [pageUrl, setPageUrl] = useState('');
+  const [emailHref, setEmailHref] = useState('');
 
   useEffect(() => {
     // This will only run on the client, after hydration
-    setPageUrl(window.location.href.replace('/edit', ''));
+    const url = window.location.href.replace('/edit', '');
+    setPageUrl(url);
   }, []);
+
+  useEffect(() => {
+    if (reportData && pageUrl) {
+      const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
+      const body = encodeURIComponent(`Link to report: ${pageUrl}`);
+      setEmailHref(`mailto:?subject=${subject}&body=${body}`);
+    }
+  }, [reportData, pageUrl])
 
   const reportDocRef = useMemoFirebase(
     () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
@@ -192,14 +202,6 @@ function ReportEditor() {
     });
   };
 
-  const handleEmail = () => {
-    if (!reportData) return;
-    const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
-    const body = encodeURIComponent(`Link to report: ${pageUrl}`);
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-  };
-
-
   if (isReportLoading || areDefectsLoading) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -271,9 +273,9 @@ function ReportEditor() {
         <Link href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
           <File className="mr-2 h-4 w-4" /> Preview
         </Link>
-         <Button variant="outline" onClick={handleEmail}>
+         <a href={emailHref} className={cn(buttonVariants({ variant: 'outline' }))}>
             <Mail className="mr-2 h-4 w-4" /> Email Report
-         </Button>
+         </a>
          <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
             <Home className="mr-2 h-4 w-4" /> Dashboard
          </Link>
