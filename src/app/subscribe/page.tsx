@@ -81,11 +81,10 @@ function SubscribePageContent() {
         </CardHeader>
         <CardContent>
             <div className="rounded-lg border-2 border-primary p-6">
-                 <div className="flex justify-between items-baseline">
-                    <h3 className="text-xl font-bold">Pro Plan</h3>
-                    <p className="text-3xl font-bold">$10</p>
+                 <div className="flex justify-between items-baseline mb-6">
+                    <h3 className="text-xl font-bold">Lifetime Access</h3>
+                    <p className="text-3xl font-bold">$1.99</p>
                 </div>
-                <p className="text-sm text-muted-foreground mb-6">per month</p>
                 <ul className="space-y-3 text-sm">
                     <li className="flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-primary" />
