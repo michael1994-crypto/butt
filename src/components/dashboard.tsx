@@ -79,17 +79,22 @@ function useDefects() {
   );
 
   useEffect(() => {
+    // While the user's auth state is loading, we are loading.
     if (isUserLoading) {
       setIsLoading(true);
       return;
     }
+
+    // If there is no user or no query, we are not loading and there are no defects.
     if (!user || !defectsQuery) {
+      setDefects([]);
       setIsLoading(false);
-      setDefects([]); // No user, so no defects.
       return;
     }
 
+    // Start loading as we are about to subscribe
     setIsLoading(true);
+
     const unsubscribe = onSnapshot(
       defectsQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -98,16 +103,17 @@ function useDefects() {
           results.push({ ...(doc.data() as Omit<Defect, 'id'>), id: doc.id });
         });
         setDefects(results);
-        setIsLoading(false);
+        setIsLoading(false); // Data loaded
       },
       (err: FirestoreError) => {
+        console.error("Error fetching defects:", err);
         const path = defectsCollectionRef ? defectsCollectionRef.path : `users/${user.uid}/defects`;
         const permissionError = new FirestorePermissionError({
           path: path,
           operation: 'list',
         });
         setError(permissionError);
-        setIsLoading(false);
+        setIsLoading(false); // Error occurred
         errorEmitter.emit('permission-error', permissionError);
       }
     );
