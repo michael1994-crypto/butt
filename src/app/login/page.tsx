@@ -108,11 +108,13 @@ export default function LoginPage() {
     }
   };
 
-  const onDialogClose = () => {
-    setIsDialogOpen(false);
-    setResetEmail('');
-    setResetError(null);
-    setResetSent(false);
+  const onDialogOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setResetEmail('');
+      setResetError(null);
+      setResetSent(false);
+    }
   };
 
   return (
@@ -140,13 +142,12 @@ export default function LoginPage() {
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
-                <Dialog open={isDialogOpen} onOpenChange={onDialogClose}>
+                <Dialog open={isDialogOpen} onOpenChange={onDialogOpenChange}>
                   <DialogTrigger asChild>
                     <Button
                       type="button"
                       variant="link"
                       className="p-0 h-auto text-xs"
-                      onClick={() => setIsDialogOpen(true)}
                     >
                       Forgot password?
                     </Button>
@@ -189,7 +190,6 @@ export default function LoginPage() {
                         <Button
                           type="button"
                           variant="secondary"
-                          onClick={onDialogClose}
                         >
                           Cancel
                         </Button>
