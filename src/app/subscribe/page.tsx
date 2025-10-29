@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { AuthGuard } from '@/components/auth-guard';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 function SubscribePageContent() {
   const { user, isUserLoading } = useUser();
@@ -60,23 +62,25 @@ function SubscribePageContent() {
     if (!user || !userDocRef) return;
 
     setIsProcessing(true);
-    try {
-      await setDoc(userDocRef, { subscriptionStatus: 'paid' }, { merge: true });
-      toast({
-        title: 'Payment Successful!',
-        description: 'Welcome to Defect Plus!',
-      });
-      router.push('/');
-    } catch (error) {
-      console.error('Subscription failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Payment Failed',
-        description: 'Could not process your payment. Please try again.',
-      });
-    } finally {
-      setIsProcessing(false);
-    }
+    
+    const updatedData = { subscriptionStatus: 'paid' };
+
+    setDoc(userDocRef, updatedData, { merge: true }).then(() => {
+        toast({
+            title: 'Payment Successful!',
+            description: 'Welcome to Defect Plus!',
+        });
+        router.push('/');
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: updatedData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    }).finally(() => {
+        setIsProcessing(false);
+    });
   };
 
   return (
