@@ -38,7 +38,6 @@ import {
   setDoc,
   addDoc,
   where,
-  collectionGroup,
 } from 'firebase/firestore';
 import type { Defect, Report } from '@/lib/types';
 import { ReportList } from '@/components/report-list';
@@ -78,14 +77,14 @@ function useReports() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const reportsCollectionGroup = useMemoFirebase(
-    () => (firestore ? collectionGroup(firestore, 'reports') : null),
+  const reportsCollectionRef = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'reports') : null),
     [firestore]
   );
   
   const reportsQuery = useMemoFirebase(
-    () => (reportsCollectionGroup && user?.uid ? query(reportsCollectionGroup, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
-    [reportsCollectionGroup, user?.uid]
+    () => (reportsCollectionRef && user?.uid ? query(reportsCollectionRef, where('ownerId', '==', user?.uid), orderBy('generationDate', 'desc')) : null),
+    [reportsCollectionRef, user?.uid]
   );
 
   useEffect(() => {
@@ -113,7 +112,7 @@ function useReports() {
       },
       (err: FirestoreError) => {
         const permissionError = new FirestorePermissionError({
-          path: `collection group 'reports' for user ${user.uid}`,
+          path: `collection 'reports' for user ${user.uid}`,
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
@@ -369,3 +368,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    
