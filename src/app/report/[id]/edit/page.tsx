@@ -14,7 +14,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail, X } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail, X, Printer } from 'lucide-react';
 import { DefectForm, emptyDefect } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -228,7 +228,7 @@ function ReportEditor() {
       <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
         <div className="flex-grow">
           {isReportNameEditing ? (
-             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center w-full">
+             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center w-full max-w-lg">
                 <Input 
                     value={reportName} 
                     onChange={e => setReportName(e.target.value)} 
@@ -255,28 +255,22 @@ function ReportEditor() {
           )}
           <p className="text-muted-foreground mt-1">Editing Report</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0 self-start sm:self-center">
-            <Button onClick={() => setSelectedDefectId('new')}>
-                <Plus className="mr-2 h-4 w-4" /> Add Defect
-            </Button>
-             <Button variant="outline" asChild>
-                <Link href={`/report/${reportId}`}><File className="mr-2 h-4 w-4" /> Preview</Link>
-            </Button>
-            <a
-              href={`mailto:?subject=${encodeURIComponent(
-                `Defect Report: ${reportData.reportName}`
-              )}&body=${encodeURIComponent(
-                `Link to report: ${pageUrl}`
-              )}`}
-              className={cn(buttonVariants({ variant: 'outline' }))}
-            >
+      </div>
+      
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+         <Button onClick={() => setSelectedDefectId('new')}>
+            <Plus className="mr-2 h-4 w-4" /> Add Defect
+        </Button>
+        <a href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+          <File className="mr-2 h-4 w-4" /> Preview
+        </a>
+         <a href={`mailto:?subject=${encodeURIComponent(`Defect Report: ${reportData.reportName}`)}&body=${encodeURIComponent(`Link to report: ${pageUrl}`)}`} className={cn(buttonVariants({ variant: 'outline' }))}>
               <Mail className="mr-2 h-4 w-4" />
-              Email
-            </a>
-             <Button variant="outline" asChild>
-                <Link href="/"><Home className="mr-2 h-4 w-4" /> Dashboard</Link>
-            </Button>
-        </div>
+              Email Report
+         </a>
+         <a href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
+            <Home className="mr-2 h-4 w-4" /> Dashboard
+         </a>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -261,41 +261,25 @@ export default function ReportPage() {
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
           </div>
-          <div className="no-print flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" asChild>
-              <Link href={`/report/${id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit Report
-              </Link>
-            </Button>
-             <a
-              href={`mailto:?subject=${encodeURIComponent(
-                `Defect Report: ${reportData.reportName}`
-              )}&body=${encodeURIComponent(
-                `Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`
-              )}`}
-              className={cn(buttonVariants({ variant: 'outline' }))}
-            >
-              <Mail className="mr-2 h-4 w-4" />
-              Email Report
-            </a>
-            <button
-              onClick={() => window.print()}
-              className={cn(buttonVariants({ variant: 'outline' }))}
-            >
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save PDF
-            </button>
-             <Button variant="outline" asChild>
-              <Link href="/">
-                <Home className="mr-2 h-4 w-4" />
-                Dashboard
-              </Link>
-            </Button>
-          </div>
         </header>
 
-        <div className="space-y-8 p-6 md:p-8">
+        <div className="no-print my-6 flex flex-wrap items-center gap-2 px-6">
+            <a href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
+              <Pencil className="mr-2 h-4 w-4" /> Edit Report
+            </a>
+            <a href={`mailto:?subject=${encodeURIComponent(`Defect Report: ${reportData.reportName}`)}&body=${encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`)}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Mail className="mr-2 h-4 w-4" /> Email Report
+            </a>
+            <button onClick={() => window.print()} className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
+            </button>
+            <a href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Home className="mr-2 h-4 w-4" /> Dashboard
+            </a>
+        </div>
+
+
+        <div className="space-y-8 p-6 md:p-8 pt-0">
           {defects.map((defect) => (
             <DefectItem key={defect.id} defect={defect} />
           ))}
