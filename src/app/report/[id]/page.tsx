@@ -156,18 +156,38 @@ export default function ReportPage() {
   const id = params.id;
   const firestore = useFirestore();
   const { user } = useUser();
-  const [reportGeneratedDate, setReportGeneratedDate] = useState('');
+  
+  const [pageUrl, setPageUrl] = useState('');
+  const [emailHref, setEmailHref] = useState('');
   
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
     [firestore, id]
   );
-
+  
   const {
     data: reportData,
     isLoading: isReportLoading,
     error: reportError,
   } = useDoc<Report>(reportDocRef);
+  
+  const [reportGeneratedDate, setReportGeneratedDate] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setPageUrl(window.location.href);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (reportData) {
+      setReportGeneratedDate(
+        format(reportData.generationDate.toDate(), 'PPp')
+      );
+    } else {
+      setReportGeneratedDate(format(new Date(), 'PPp'));
+    }
+  }, [reportData]);
 
   const defectsCollectionRef = useMemoFirebase(
     () => (user && firestore ? collection(firestore, 'users', user.uid, 'defects') : null),
@@ -188,16 +208,7 @@ export default function ReportPage() {
       createdAtDate: defect.createdAt ? defect.createdAt.toDate() : new Date(),
     }));
   }, [defectsData]);
-
-  useEffect(() => {
-    if (reportData) {
-      setReportGeneratedDate(
-        format(reportData.generationDate.toDate(), 'PPp')
-      );
-    } else {
-      setReportGeneratedDate(format(new Date(), 'PPp'));
-    }
-  }, [reportData]);
+  
 
   const isLoading = isReportLoading || areDefectsLoading;
   const error = reportError || defectsError;
@@ -241,24 +252,20 @@ export default function ReportPage() {
           }
         }
       `}</style>
-
-      <div className="mx-auto max-w-4xl no-print mb-4 flex justify-end gap-2">
-        <Button asChild variant="default">
-          <Link href={`/report/${id}/edit`}>
-            <Pencil className="mr-2 h-4 w-4" /> Edit Report
-          </Link>
-        </Button>
+      
+      <div className="no-print mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
         <button
           onClick={() => window.print()}
-          className={cn(buttonVariants({ variant: 'outline' }))}
+          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
         >
           <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
         </button>
-        <Button asChild variant="outline">
-          <Link href="/">
-            <Home className="mr-2 h-4 w-4" /> Dashboard
-          </Link>
-        </Button>
+        <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
+           <Pencil className="mr-2 h-4 w-4" /> Edit
+        </Link>
+        <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Home className="mr-2 h-4 w-4" /> Dashboard
+        </Link>
       </div>
       
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
