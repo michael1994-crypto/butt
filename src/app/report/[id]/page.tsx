@@ -13,6 +13,7 @@ import {
   PlusCircle,
   Home,
   Pencil,
+  Printer,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -252,7 +253,10 @@ export default function ReportPage() {
             </div>
           </div>
           <div className="flex gap-2 no-print">
-             <Button asChild variant="default">
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
+            </Button>
+            <Button asChild variant="default">
               <Link href={`/report/${id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" /> Edit Report
               </Link>
