@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, notFound } from 'next/navigation';
+import { useParams, notFound, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
   Bug,
@@ -38,6 +38,7 @@ import {
   useCollection,
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 function DefectItem({
   defect,
@@ -253,9 +254,12 @@ export default function ReportPage() {
             </div>
           </div>
           <div className="flex gap-2 no-print">
-            <Button variant="outline" onClick={() => window.print()}>
+            <button
+              onClick={() => window.print()}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
               <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
-            </Button>
+            </button>
             <Button asChild variant="default">
               <Link href={`/report/${id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" /> Edit Report
