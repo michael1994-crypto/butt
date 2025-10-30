@@ -42,6 +42,10 @@ import {
 import { doc, collection, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
+const handlePrint = () => {
+  window.print();
+};
+
 function DefectItem({
   defect,
 }: {
@@ -280,7 +284,7 @@ export default function ReportPage() {
             <a href={emailHref} className={cn(buttonVariants({ variant: 'outline' }))}>
               <Mail className="mr-2 h-4 w-4" /> Email Report
             </a>
-            <button onClick={() => window.print()} className={cn(buttonVariants({ variant: 'outline' }))}>
+            <button onClick={handlePrint} className={cn(buttonVariants({ variant: 'outline' }))}>
               <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
             </button>
             <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
