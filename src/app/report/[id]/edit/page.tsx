@@ -12,7 +12,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail, X, Printer } from 'lucide-react';
+import { Loader2, Plus, ArrowLeft, File, Home, Pencil, Save, X } from 'lucide-react';
 import { DefectForm } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -24,12 +24,6 @@ import { SeverityBadge } from '@/components/severity-badge';
 import { Input } from '@/components/ui/input';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 function ReportEditor() {

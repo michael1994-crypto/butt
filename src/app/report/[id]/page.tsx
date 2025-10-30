@@ -12,10 +12,7 @@ import {
   Loader2,
   PlusCircle,
   Home,
-  MoreVertical,
   Pencil,
-  Printer,
-  Mail,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -40,12 +37,6 @@ import {
   useCollection,
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
-
-// Standalone print handler
-const handlePrint = () => {
-  window.print();
-};
 
 function DefectItem({
   defect,
@@ -163,10 +154,7 @@ export default function ReportPage() {
   const id = params.id;
   const firestore = useFirestore();
   const { user } = useUser();
-
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
-  const [pageUrl, setPageUrl] = useState('');
-  const [emailHref, setEmailHref] = useState('');
   
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
@@ -178,20 +166,6 @@ export default function ReportPage() {
     isLoading: isReportLoading,
     error: reportError,
   } = useDoc<Report>(reportDocRef);
-
-  useEffect(() => {
-    // This will only run on the client, after hydration
-    setPageUrl(window.location.href);
-  }, []);
-
-  useEffect(() => {
-    if (reportData && pageUrl) {
-      const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
-      const body = encodeURIComponent(`Please see the defect report here:\n\n${pageUrl}\n\nTo share as a PDF, please use the 'Print / Save as PDF' option and attach the file to this email.`);
-      setEmailHref(`mailto:?subject=${subject}&body=${body}`);
-    }
-  }, [reportData, pageUrl]);
-
 
   const defectsCollectionRef = useMemoFirebase(
     () => (user && firestore ? collection(firestore, 'users', user.uid, 'defects') : null),
@@ -277,10 +251,8 @@ export default function ReportPage() {
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
           </div>
-        </header>
-
-        <div className="no-print my-6 flex flex-wrap items-center gap-2 px-6">
-            <Button asChild variant="default">
+          <div className="flex gap-2 no-print">
+             <Button asChild variant="default">
               <Link href={`/report/${id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" /> Edit Report
               </Link>
@@ -290,22 +262,10 @@ export default function ReportPage() {
                 <Home className="mr-2 h-4 w-4" /> Dashboard
               </Link>
             </Button>
-            <button
-                onClick={handlePrint}
-                className={cn(buttonVariants({ variant: 'outline' }), 'no-print')}
-            >
-                <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
-            </button>
-            <a
-                href={emailHref}
-                className={cn(buttonVariants({ variant: 'outline' }), 'no-print')}
-            >
-                <Mail className="mr-2 h-4 w-4" /> Email Report
-            </a>
-        </div>
+          </div>
+        </header>
 
-
-        <div className="space-y-8 p-6 md:p-8 pt-0">
+        <div className="space-y-8 p-6 md:p-8">
           {defects.map((defect) => (
             <DefectItem key={defect.id} defect={defect} />
           ))}
