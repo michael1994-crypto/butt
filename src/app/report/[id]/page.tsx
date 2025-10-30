@@ -42,6 +42,7 @@ import {
 import { doc, collection, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
+// Standalone print handler
 const handlePrint = () => {
   window.print();
 };
@@ -166,7 +167,7 @@ export default function ReportPage() {
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
   const [pageUrl, setPageUrl] = useState('');
   const [emailHref, setEmailHref] = useState('');
-
+  
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
     [firestore, id]
@@ -264,6 +265,16 @@ export default function ReportPage() {
           }
         }
       `}</style>
+      
+      {/* Raw HTML buttons for reliability */}
+      <div className="no-print mb-4 border-b pb-4">
+        <h2 className="text-lg font-semibold">Actions</h2>
+        <div className="flex items-center gap-4 mt-2">
+          <button onClick={handlePrint} id="print-button">Print / Save as PDF</button>
+          <a href={emailHref} id="email-report-link-preview">Email Report</a>
+        </div>
+      </div>
+
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
         <header className="flex flex-col items-start gap-4 border-b p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
           <div className="flex items-center gap-4">
@@ -278,18 +289,16 @@ export default function ReportPage() {
         </header>
 
         <div className="no-print my-6 flex flex-wrap items-center gap-2 px-6">
-            <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
-              <Pencil className="mr-2 h-4 w-4" /> Edit Report
-            </Link>
-            <a href={emailHref} className={cn(buttonVariants({ variant: 'outline' }))}>
-              <Mail className="mr-2 h-4 w-4" /> Email Report
-            </a>
-            <button onClick={handlePrint} className={cn(buttonVariants({ variant: 'outline' }))}>
-              <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
-            </button>
-            <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
-              <Home className="mr-2 h-4 w-4" /> Dashboard
-            </Link>
+            <Button asChild variant="default">
+              <Link href={`/report/${id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" /> Edit Report
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/">
+                <Home className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </Button>
         </div>
 
 
@@ -313,3 +322,5 @@ export default function ReportPage() {
     </div>
   );
 }
+
+    

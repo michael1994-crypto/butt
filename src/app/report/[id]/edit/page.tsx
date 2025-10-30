@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { useFirestore, useUser, useMemoFirebase, useDoc, useCollection } from '@/firebase';
 import {
@@ -13,7 +13,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { Loader2, Plus, ArrowLeft, File, Download, Share, Home, MoreVertical, Pencil, Save, Mail, X, Printer } from 'lucide-react';
-import { DefectForm, emptyDefect } from '@/components/defect-form';
+import { DefectForm } from '@/components/defect-form';
 import type { Defect, Report } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -31,7 +31,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-
 
 function ReportEditor() {
   const { id: reportId } = useParams<{ id: string }>();
@@ -103,14 +102,14 @@ function ReportEditor() {
   }, [selectedDefectId, defects]);
 
   const handleSaveDefect = (
-    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint' | 'reportId' | 'updatedAt'>,
-    defectId?: string
+    data: Omit<Defect, 'id' | 'createdAt' | 'createdAtDate' | 'imageHint' | 'reportId' | 'updatedAt'>
   ) => {
     if (!user || !firestore || !reportId || !reportDocRef) return;
 
     setIsSaving(true);
     
     const batch = writeBatch(firestore);
+    const defectId = selectedDefect?.id;
     let newDefectId = defectId;
     let operationType: 'create' | 'update' = 'update';
     
@@ -232,6 +231,14 @@ function ReportEditor() {
 
   return (
     <div className="p-4 sm:p-8">
+      {/* Raw HTML buttons for reliability */}
+      <div className="mb-4 border-b pb-4">
+        <h2 className="text-lg font-semibold">Actions</h2>
+        <div className="flex items-center gap-4 mt-2">
+          <a href={emailHref} id="email-report-link-edit">Email Report</a>
+        </div>
+      </div>
+
       <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
         <div className="flex-grow">
           {isReportNameEditing ? (
@@ -265,18 +272,19 @@ function ReportEditor() {
       </div>
       
       <div className="mb-6 flex flex-wrap items-center gap-2">
-         <button onClick={() => setSelectedDefectId('new')} className={cn(buttonVariants())}>
+         <Button onClick={() => setSelectedDefectId('new')}>
             <Plus className="mr-2 h-4 w-4" /> Add Defect
-        </button>
-        <Link href={`/report/${reportId}`} className={cn(buttonVariants({ variant: 'outline' }))}>
-          <File className="mr-2 h-4 w-4" /> Preview
-        </Link>
-         <a href={emailHref} className={cn(buttonVariants({ variant: 'outline' }))}>
-            <Mail className="mr-2 h-4 w-4" /> Email Report
-         </a>
-         <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
-            <Home className="mr-2 h-4 w-4" /> Dashboard
-         </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/report/${reportId}`}>
+            <File className="mr-2 h-4 w-4" /> Preview
+          </Link>
+        </Button>
+         <Button asChild variant="outline">
+            <Link href="/">
+                <Home className="mr-2 h-4 w-4" /> Dashboard
+            </Link>
+         </Button>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -328,3 +336,5 @@ export default function EditReportPage() {
     </div>
   );
 }
+
+    
