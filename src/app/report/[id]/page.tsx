@@ -158,7 +158,6 @@ export default function ReportPage() {
   const { user } = useUser();
   
   const [pageUrl, setPageUrl] = useState('');
-  const [emailHref, setEmailHref] = useState('');
   
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
@@ -254,12 +253,12 @@ export default function ReportPage() {
       `}</style>
       
       <div className="no-print mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
-        <button
+        <Button
           onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+          variant="outline"
         >
           <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
-        </button>
+        </Button>
         <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
            <Pencil className="mr-2 h-4 w-4" /> Edit
         </Link>
