@@ -42,9 +42,7 @@ function ReportEditor() {
   const [isSaving, setIsSaving] = useState(false);
   const [isReportNameEditing, setIsReportNameEditing] = useState(false);
   const [reportName, setReportName] = useState('');
-  const [pageUrl, setPageUrl] = useState('');
-  const [emailHref, setEmailHref] = useState('');
-
+  
   const reportDocRef = useMemoFirebase(
     () => (firestore && reportId ? doc(firestore, 'reports', reportId) : null),
     [firestore, reportId]
@@ -55,20 +53,6 @@ function ReportEditor() {
     isLoading: isReportLoading,
     error: reportError,
   } = useDoc<Report>(reportDocRef);
-
-  useEffect(() => {
-    // This will only run on the client, after hydration
-    const url = window.location.href.replace('/edit', '');
-    setPageUrl(url);
-  }, []);
-
-  useEffect(() => {
-    if (reportData && pageUrl) {
-      const subject = encodeURIComponent(`Defect Report: ${reportData.reportName}`);
-      const body = encodeURIComponent(`Link to report: ${pageUrl}`);
-      setEmailHref(`mailto:?subject=${subject}&body=${body}`);
-    }
-  }, [reportData, pageUrl]);
   
   useEffect(() => {
     if (reportData) {
@@ -231,14 +215,6 @@ function ReportEditor() {
 
   return (
     <div className="p-4 sm:p-8">
-      {/* Raw HTML buttons for reliability */}
-      <div className="mb-4 border-b pb-4">
-        <h2 className="text-lg font-semibold">Actions</h2>
-        <div className="flex items-center gap-4 mt-2">
-          <a href={emailHref} id="email-report-link-edit">Email Report</a>
-        </div>
-      </div>
-
       <div className="flex justify-between items-start sm:items-center mb-6 gap-4">
         <div className="flex-grow">
           {isReportNameEditing ? (
@@ -336,5 +312,3 @@ export default function EditReportPage() {
     </div>
   );
 }
-
-    
