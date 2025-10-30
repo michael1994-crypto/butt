@@ -39,6 +39,7 @@ import {
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { PrintButton } from '@/components/print-button';
 
 function DefectItem({
   defect,
@@ -157,8 +158,6 @@ export default function ReportPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   
-  const [pageUrl, setPageUrl] = useState('');
-  
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
     [firestore, id]
@@ -171,12 +170,6 @@ export default function ReportPage() {
   } = useDoc<Report>(reportDocRef);
   
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setPageUrl(window.location.href);
-    }
-  }, []);
 
   useEffect(() => {
     if (reportData) {
@@ -253,12 +246,7 @@ export default function ReportPage() {
       `}</style>
       
       <div className="no-print mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
-        <Button
-          onClick={() => window.print()}
-          variant="outline"
-        >
-          <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
-        </Button>
+        <PrintButton />
         <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
            <Pencil className="mr-2 h-4 w-4" /> Edit
         </Link>
