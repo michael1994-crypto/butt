@@ -241,6 +241,25 @@ export default function ReportPage() {
           }
         }
       `}</style>
+
+      <div className="mx-auto max-w-4xl no-print mb-4 flex justify-end gap-2">
+        <Button asChild variant="default">
+          <Link href={`/report/${id}/edit`}>
+            <Pencil className="mr-2 h-4 w-4" /> Edit Report
+          </Link>
+        </Button>
+        <button
+          onClick={() => window.print()}
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
+          <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
+        </button>
+        <Button asChild variant="outline">
+          <Link href="/">
+            <Home className="mr-2 h-4 w-4" /> Dashboard
+          </Link>
+        </Button>
+      </div>
       
       <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
         <header className="flex flex-col items-start gap-4 border-b p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
@@ -252,24 +271,6 @@ export default function ReportPage() {
               </h1>
               <p className="text-muted-foreground">ID: {reportData.id}</p>
             </div>
-          </div>
-          <div className="flex gap-2 no-print">
-            <button
-              onClick={() => window.print()}
-              className={cn(buttonVariants({ variant: 'outline' }))}
-            >
-              <Printer className="mr-2 h-4 w-4" /> Print / Save as PDF
-            </button>
-            <Button asChild variant="default">
-              <Link href={`/report/${id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" /> Edit Report
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/">
-                <Home className="mr-2 h-4 w-4" /> Dashboard
-              </Link>
-            </Button>
           </div>
         </header>
 
