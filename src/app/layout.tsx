@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: 'Defect Plus',
   description:
     'Quickly upload images, document defects, and generate professional PDF reports.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
