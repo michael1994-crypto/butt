@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
@@ -39,7 +39,7 @@ import {
 } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import { PrintButton } from '@/components/print-button';
+import html2pdf from 'html2pdf.js';
 
 function DefectItem({
   defect,
@@ -157,6 +157,7 @@ export default function ReportPage() {
   const id = params.id;
   const firestore = useFirestore();
   const { user } = useUser();
+  const reportContentRef = useRef<HTMLDivElement>(null);
   
   const reportDocRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, 'reports', id) : null),
@@ -170,6 +171,7 @@ export default function ReportPage() {
   } = useDoc<Report>(reportDocRef);
   
   const [reportGeneratedDate, setReportGeneratedDate] = useState('');
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   useEffect(() => {
     if (reportData) {
@@ -201,6 +203,25 @@ export default function ReportPage() {
     }));
   }, [defectsData]);
   
+  const handlePrint = () => {
+    const element = reportContentRef.current;
+    if (!element) return;
+    setIsGeneratingPdf(true);
+    const opt = {
+      margin:       0.5,
+      filename:     `${reportData?.reportName || 'report'}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true },
+      jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(element).outputPdf('bloburl').then((pdfUrl) => {
+        setIsGeneratingPdf(false);
+        window.open(pdfUrl, '_blank');
+    }).catch(err => {
+        setIsGeneratingPdf(false);
+        console.error("Could not generate PDF", err);
+    });
+  };
 
   const isLoading = isReportLoading || areDefectsLoading;
   const error = reportError || defectsError;
@@ -227,33 +248,15 @@ export default function ReportPage() {
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-8">
-      <style>{`
-        @media print {
-          body {
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .no-print {
-            display: none !important;
-          }
-           main {
-            margin: 0;
-            padding: 0;
-            box-shadow: none;
-            border: none;
-          }
-        }
-      `}</style>
-      
-      <div className="no-print mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
-        <button
-            onClick={() => window.print()}
-            className={cn(buttonVariants({ variant: 'outline' }))}
+      <div className="mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
+        <Button
+            onClick={handlePrint}
+            disabled={isGeneratingPdf}
         >
-            <Printer className="mr-2 h-4 w-4" />
-            Print / Save as PDF
-        </button>
-        <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
+            {isGeneratingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+            {isGeneratingPdf ? 'Generating...' : 'Save as PDF'}
+        </Button>
+        <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'outline' }))}>
            <Pencil className="mr-2 h-4 w-4" /> Edit
         </Link>
         <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
@@ -261,7 +264,7 @@ export default function ReportPage() {
         </Link>
       </div>
       
-      <main className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
+      <main ref={reportContentRef} className="mx-auto max-w-4xl rounded-lg border bg-card shadow-lg">
         <header className="flex flex-col items-start gap-4 border-b p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
           <div className="flex items-center gap-4">
             <ClipboardList className="h-10 w-10 text-primary" />
