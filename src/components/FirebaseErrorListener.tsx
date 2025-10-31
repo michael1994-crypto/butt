@@ -1,45 +1,39 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect } from 'react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * This component listens for Firestore permission errors and displays them
- * as toasts during development. It is essential for the debugging loop.
+ * An invisible component that listens for globally emitted 'permission-error' events.
+ * It throws any received error to be caught by Next.js's global-error.tsx.
  */
 export function FirebaseErrorListener() {
-  const { toast } = useToast();
+  // Use the specific error type for the state for type safety.
+  const [error, setError] = useState<FirestorePermissionError | null>(null);
 
   useEffect(() => {
-    const handlePermissionError = (error: FirestorePermissionError) => {
-      console.error('Caught Firestore Permission Error:', error);
-
-      // In a development environment, we can throw the error to make it
-      // visible in the Next.js error overlay, which is very helpful for debugging.
-      if (process.env.NODE_ENV === 'development') {
-        // We throw the error in a timeout to break out of the current React render cycle
-        setTimeout(() => {
-          throw error;
-        }, 0);
-      } else {
-        // In production, we might just show a generic toast.
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'You do not have permission to perform this action.',
-        });
-      }
+    // The callback now expects a strongly-typed error, matching the event payload.
+    const handleError = (error: FirestorePermissionError) => {
+      // Set error in state to trigger a re-render.
+      setError(error);
     };
 
-    errorEmitter.on('permission-error', handlePermissionError);
+    // The typed emitter will enforce that the callback for 'permission-error'
+    // matches the expected payload type (FirestorePermissionError).
+    errorEmitter.on('permission-error', handleError);
 
+    // Unsubscribe on unmount to prevent memory leaks.
     return () => {
-      errorEmitter.off('permission-error', handlePermissionError);
+      errorEmitter.off('permission-error', handleError);
     };
-  }, [toast]);
+  }, []);
 
-  // This component does not render anything itself.
+  // On re-render, if an error exists in state, throw it.
+  if (error) {
+    throw error;
+  }
+
+  // This component renders nothing.
   return null;
 }

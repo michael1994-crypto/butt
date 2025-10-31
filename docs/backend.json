@@ -1,14 +1,14 @@
 {
   "entities": {
-    "Defect": {
+    "DefectReport": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Defect",
+      "title": "DefectReport",
       "type": "object",
-      "description": "Represents a documented defect with associated details and image references.",
+      "description": "Represents a defect report, including details and associated images.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Defect entity."
+          "description": "Unique identifier for the DefectReport entity."
         },
         "description": {
           "type": "string",
@@ -16,34 +16,28 @@
         },
         "location": {
           "type": "string",
-          "description": "Location of the defect (e.g., 'Building A, Floor 2')."
+          "description": "Location of the defect within the asset or area."
         },
         "severity": {
           "type": "string",
-          "description": "Severity level of the defect (e.g., 'Critical', 'High', 'Medium', 'Low')."
+          "description": "Severity level of the defect (e.g., Low, Medium, High)."
         },
         "assigneeId": {
           "type": "string",
-          "description": "Reference to User assigned to resolve the defect. (Relationship: User 1:N Defect)"
+          "description": "Reference to User assigned to resolve the defect. (Relationship: User 1:N DefectReport)"
         },
-        "imageIds": {
-          "type": "array",
-          "description": "References to Images associated with the defect. (Relationship: Defect 1:N Image)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "reportId": {
+        "imageId": {
           "type": "string",
-          "description": "Reference to Report this defect is included. (Relationship: Report 1:N Defect)"
+          "description": "Reference to the Image entity associated with the defect. (Relationship: Image 1:1 DefectReport)"
         },
-        "summary": {
+        "reportDate": {
           "type": "string",
-          "description": "AI-generated summary of the defect."
+          "description": "Date the report was generated.",
+          "format": "date-time"
         },
-        "category": {
+        "status": {
           "type": "string",
-          "description": "AI-suggested category of the defect."
+          "description": "The status of the defect report (e.g., Open, In Progress, Resolved)."
         }
       },
       "required": [
@@ -52,112 +46,134 @@
         "location",
         "severity",
         "assigneeId",
-        "reportId"
-      ]
-    },
-    "Image": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Image",
-      "type": "object",
-      "description": "Represents an image uploaded for a defect.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Image entity."
-        },
-        "filename": {
-          "type": "string",
-          "description": "Original filename of the uploaded image."
-        },
-        "url": {
-          "type": "string",
-          "description": "URL of the stored image."
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "Date and time when the image was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "filename",
-        "url",
-        "uploadDate"
-      ]
-    },
-    "Report": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Report",
-      "type": "object",
-      "description": "Represents a generated PDF report containing defect details and associated images.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Report entity."
-        },
-        "reportName": {
-          "type": "string",
-          "description": "Name of the generated report."
-        },
-        "generationDate": {
-          "type": "string",
-          "description": "Date and time when the report was generated.",
-          "format": "date-time"
-        },
-        "defectIds": {
-          "type": "array",
-          "description": "References to Defects included in the report. (Relationship: Report 1:N Defect)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "ownerId": {
-          "type": "string",
-          "description": "The user who created the report."
-        }
-      },
-      "required": [
-        "id",
-        "reportName",
-        "generationDate",
-        "ownerId"
+        "imageId",
+        "reportDate",
+        "status"
       ]
     },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the Defect Reporter Pro application.",
+      "description": "Represents a user of the application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity, from Firebase Auth."
+          "description": "Unique identifier for the User entity."
         },
         "email": {
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
         },
-        "subscriptionStatus": {
+        "name": {
           "type": "string",
-          "description": "The user's current subscription status.",
-          "enum": [
-            "unpaid",
-            "paid"
-          ]
+          "description": "Full name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user within the application (e.g., Inspector, Manager)."
         }
       },
       "required": [
         "id",
         "email",
-        "subscriptionStatus"
+        "name",
+        "role"
+      ]
+    },
+    "Image": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Image",
+      "type": "object",
+      "description": "Represents an image uploaded for a defect report, stored in cloud storage.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Image entity."
+        },
+        "storageUrl": {
+          "type": "string",
+          "description": "URL of the image stored in cloud storage."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date and time when the image was uploaded.",
+          "format": "date-time"
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "Size of the image file in bytes."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the image (e.g., image/jpeg, image/png)."
+        }
+      },
+      "required": [
+        "id",
+        "storageUrl",
+        "uploadDate",
+        "fileSize",
+        "mimeType"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Represents a payment made via Stripe.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who made the payment. (Relationship: User 1:N Payment)"
+        },
+        "stripeChargeId": {
+          "type": "string",
+          "description": "Stripe Charge ID associated with the payment."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the payment."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency of the payment (e.g., USD, EUR)."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "Date and time the payment was made.",
+          "format": "date-time"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment method used (e.g., Credit Card, Debit Card)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the payment (e.g., Success, Failed, Pending)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "stripeChargeId",
+        "amount",
+        "currency",
+        "paymentDate",
+        "paymentMethod",
+        "status"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password"
+      "password",
+      "anonymous"
     ]
   },
   "firestore": {
@@ -169,76 +185,68 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile information, including subscription status. User documents are created via Firebase Authentication and a corresponding client-side write.",
+          "description": "Stores user profiles.  The 'userId' parameter is the Firebase Auth UID.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user from Firebase Auth."
+              "description": "The Firebase Auth UID of the user."
             }
           ]
         }
       },
       {
-        "path": "/users/{userId}/defects/{defectId}",
+        "path": "/users/{userId}/defectReports/{defectReportId}",
         "definition": {
-          "entityName": "Defect",
+          "entityName": "DefectReport",
           "schema": {
-            "$ref": "#/backend/entities/Defect"
+            "$ref": "#/backend/entities/DefectReport"
           },
-          "description": "Stores defect documents associated with a specific user. This path enforces ownership by the user, facilitating simple security rules.",
+          "description": "Stores defect reports created by users. Each defect report is associated with a user via the 'userId' path parameter.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user."
+              "description": "The Firebase Auth UID of the user who created the defect report."
             },
             {
-              "name": "defectId",
-              "description": "The unique identifier of the defect document."
+              "name": "defectReportId",
+              "description": "The unique ID of the defect report."
             }
           ]
         }
       },
       {
-        "path": "/users/{userId}/defects/{defectId}/images/{imageId}",
+        "path": "/images/{imageId}",
         "definition": {
           "entityName": "Image",
           "schema": {
             "$ref": "#/backend/entities/Image"
           },
-          "description": "Stores image documents associated with a specific defect.  This path extends ownership to images, which are owned by the User who owns the parent Defect.",
+          "description": "Stores image metadata.  Images are globally accessible for reading (storage URLs), but only authorized users (e.g., those associated with a defect report) can create/update/delete.  Consider linking Image to DefectReport with a denormalized `defectReportId` field on the image if granular access control is needed based on the DefectReport.",
           "params": [
             {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "defectId",
-              "description": "The unique identifier of the defect document."
-            },
-            {
               "name": "imageId",
-              "description": "The unique identifier of the image document."
+              "description": "The unique ID of the image."
             }
           ]
         }
       },
       {
-        "path": "/reports/{reportId}",
+        "path": "/payments/{paymentId}",
         "definition": {
-          "entityName": "Report",
+          "entityName": "Payment",
           "schema": {
-            "$ref": "#/backend/entities/Report"
+            "$ref": "#/backend/entities/Payment"
           },
-          "description": "Stores report documents. Reports are public but can only be created by authenticated users. Defects within reports are owned by users.",
+          "description": "Stores payment information. Payments are globally accessible for reading, but can only be created or updated by authenticated users. Considers adding denormalized `userId` field for authorization",
           "params": [
             {
-              "name": "reportId",
-              "description": "The unique identifier of the report document."
+              "name": "paymentId",
+              "description": "The unique ID of the payment."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable system for the Defect Reporter Pro application, focusing on authorization independence and clear access control.  \n\n**Authorization Independence:** The structure avoids hierarchical authorization dependencies by using path-based ownership for user-related data. This eliminates the need for `get()` calls in security rules, enabling atomic operations and simplifying debugging.  The structure assumes that a `User` is assigned to resolve a `Defect`. Therefore, the Defect document is located within the User's document to facilitate authorization via path.\n\n**Structural Segregation:**  The structure maintains a clear separation of concerns by organizing data into distinct collections based on ownership.  User-owned data (defects and images) is stored under the respective `/users/{userId}` path, while top-level collections like `reports` store their data.\n\n**Access Modeling:** Path-based ownership is employed for `Defect` entities, ensuring that only the assigned `User` can create, read, update, and delete documents.  Images are structured similarly under the `defects` collection.\n\n**QAPs Support:** The structure supports secure `list` operations through path-based ownership. Rules can easily grant access to list defects and images under a specific user's path, ensuring that only authorized users can access the data.\n\n**Invariants:** The structure supports the integrity of ownership by enforcing path-based ownership. Timestamps (where used) can be enforced via rules. Denormalized data is minimized, but can be added as needed with corresponding rule enforcement."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, adhering to the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). It also adheres to the principle that all documents in a single collection must share a homogeneous security posture. \n\n1.  **Authorization Independence:** Achieved primarily through denormalization. The structure avoids `get()` calls in security rules by including necessary authorization data directly within documents, especially for collaborative data.\n\n2.  **Clarity of Intent:** The structure clearly defines the purpose of each collection and document, making it easier to understand and debug security rules.\n\n3.  **DBAC (No Custom Claims):** User roles will be stored directly in the `/users/{userId}` document. Security rules will rely solely on `request.auth.uid` and the data within the user document, avoiding complex custom claims.\n\n4.  **QAPs (Rules are not Filters):**  The data structure allows for secure `list` operations.  Path-based ownership and membership maps, combined with clear segregation of data, ensure that rules can efficiently filter data without exposing unauthorized information.\n\nThe structure includes collections for `users`, `images`, `payments`, and `defectReports`. Defect reports are created under the users collection which supports the principle of path based ownership and helps simplify security rules."
   }
 }
