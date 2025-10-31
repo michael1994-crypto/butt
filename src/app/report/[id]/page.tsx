@@ -246,7 +246,13 @@ export default function ReportPage() {
       `}</style>
       
       <div className="no-print mx-auto max-w-4xl mb-4 flex justify-end items-center gap-2">
-        <PrintButton />
+        <button
+            onClick={() => window.print()}
+            className={cn(buttonVariants({ variant: 'outline' }))}
+        >
+            <Printer className="mr-2 h-4 w-4" />
+            Print / Save as PDF
+        </button>
         <Link href={`/report/${id}/edit`} className={cn(buttonVariants({ variant: 'default' }))}>
            <Pencil className="mr-2 h-4 w-4" /> Edit
         </Link>
