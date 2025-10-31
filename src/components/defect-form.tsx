@@ -54,7 +54,7 @@ const defectSchema = z.object({
   severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
   assignee: z.string().optional(),
   status: z.enum(['Open', 'In Progress', 'Closed']),
-  image: z.string().optional(),
+  image: z.string().optional().nullable(),
   categories: z.array(z.string()).optional(),
 });
 
@@ -91,9 +91,6 @@ export function DefectForm({
   isSaving,
 }: DefectFormProps) {
   const [isSummarizing, startTransition] = useTransition();
-  const [imagePreview, setImagePreview] = useState<string | null>(
-    defect?.image ?? null
-  );
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>(
     defect?.categories ?? []
   );
@@ -115,11 +112,12 @@ export function DefectForm({
     defaultValues: formValues,
   });
 
+  const imageValue = watch('image');
+
   useEffect(() => {
     const currentValues = isAddingNew ? emptyDefect : defect;
     reset(currentValues);
-    setImagePreview(currentValues.image ?? null);
-    setSuggestedCategories(currentValues.categories ?? []);
+    setSuggestedCategories(currentValues?.categories ?? []);
   }, [defect, isAddingNew, reset]);
 
   const handleSummarize = () => {
@@ -140,7 +138,7 @@ export function DefectForm({
     onSave(
       {
         ...data,
-        image: imagePreview || '',
+        image: data.image || '',
         categories: suggestedCategories,
       },
       defect?.id
@@ -197,11 +195,10 @@ export function DefectForm({
         <CardContent className="space-y-6">
           <ImageUpload
             key={defect?.id || 'new'}
-            onImageSelect={(dataUrl) => {
-              setImagePreview(dataUrl);
-              setValue('image', dataUrl, { shouldDirty: true });
+            onImageSelect={(url) => {
+              setValue('image', url, { shouldDirty: true });
             }}
-            initialImage={imagePreview}
+            initialImage={imageValue}
           />
           {errors.image && (
               <p className="mt-1 text-sm text-destructive">
