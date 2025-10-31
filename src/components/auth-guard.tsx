@@ -4,19 +4,46 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { UserProfile } from '@/lib/types';
+import { User } from 'firebase/auth';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface AuthGuardProps {
   children: ReactNode;
 }
+
+// Function to create or update the user profile.
+// It's placed here to be accessible within the AuthGuard's logic.
+const createUserProfile = (firestore: any, user: User) => {
+  if (!firestore || !user) return;
+
+  const userRef = doc(firestore, 'users', user.uid);
+  const userProfile: UserProfile = {
+    id: user.uid,
+    email: user.email || '',
+    subscriptionStatus: 'unpaid', // Always default to unpaid on creation/check
+  };
+
+  // Use setDoc with merge:true to create or update without overwriting existing fields
+  // if the document already exists (e.g., a returning Google sign-in user).
+  setDoc(userRef, userProfile, { merge: true }).catch(async (serverError) => {
+    const permissionError = new FirestorePermissionError({
+      path: userRef.path,
+      operation: 'write', // Covers both create and update
+      requestResourceData: userProfile,
+    });
+    errorEmitter.emit('permission-error', permissionError);
+  });
+};
+
 
 export function AuthGuard({ children }: AuthGuardProps) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const pathname = usePathname();
-  // Start with a loading state that reflects the initial checks
   const [authStatus, setAuthStatus] = useState<'loading' | 'routing' | 'finished'>('loading');
 
   const userDocRef = useMemoFirebase(
@@ -28,59 +55,58 @@ export function AuthGuard({ children }: AuthGuardProps) {
     useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    // Primary loading check: Wait for user and profile data to be resolved.
     const isAssetLoading = isUserLoading || (user && isProfileLoading);
     if (isAssetLoading) {
       setAuthStatus('loading');
       return;
     }
+    
+    setAuthStatus('routing');
 
-    setAuthStatus('routing'); // Assets are loaded, now determine routing.
-
-    // Scenario 1: No user is authenticated.
     if (!user) {
       if (pathname !== '/login' && pathname !== '/signup') {
         router.push('/login');
       } else {
-        setAuthStatus('finished'); // Already on a public auth page.
+        setAuthStatus('finished');
       }
       return;
     }
 
-    // After this point, user is authenticated.
-
-    // Scenario 2: User exists, but profile document is not found (e.g., failed creation).
-    // Let's keep them on the page but a production app might handle this more gracefully.
+    // User is authenticated. Now, check for their profile.
     if (!userProfile) {
-        // For now, we assume this is a transient state and will be resolved.
-        // If this becomes a persistent issue, we'd need an error state.
-        setAuthStatus('loading'); // Wait for profile creation
-        return;
+      // This is a crucial moment. The user is logged in via Firebase Auth,
+      // but their profile document doesn't exist in Firestore yet.
+      // This happens right after a brand new sign-up (Email or Google).
+      // We create the profile here.
+      createUserProfile(firestore, user);
+      
+      // We stay in a "routing" or "loading" state, as the useDoc hook
+      // will re-run and find the new profile, which will then trigger
+      // the correct routing logic below.
+      return; 
     }
 
-    // Scenario 3: User has an unpaid subscription.
+    // After this point, user is authenticated AND has a profile.
+
     if (userProfile.subscriptionStatus === 'unpaid') {
       if (pathname !== '/subscribe') {
         router.push('/subscribe');
       } else {
-        setAuthStatus('finished'); // Already on the subscription page.
+        setAuthStatus('finished');
       }
       return;
     }
 
-    // Scenario 4: User is paid.
     if (userProfile.subscriptionStatus === 'paid') {
-      // Redirect away from public/auth pages.
       if (pathname === '/login' || pathname === '/signup' || pathname === '/subscribe') {
         router.push('/');
       } else {
-        // User is on a protected page they have access to.
         setAuthStatus('finished');
       }
       return;
     }
     
-  }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
+  }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname, firestore]);
 
   const isLoading = authStatus === 'loading' || authStatus === 'routing';
 
@@ -88,11 +114,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
     return (
       <div className="flex h-dvh items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4">{authStatus === 'loading' ? 'Verifying access...' : 'Redirecting...'}</p>
+        <p className="ml-4">{authStatus === 'loading' ? 'Verifying access...' : 'Finalizing setup...'}</p>
       </div>
     );
   }
   
-  // If all checks passed and no redirect was needed, render the children.
   return <>{children}</>;
 }
