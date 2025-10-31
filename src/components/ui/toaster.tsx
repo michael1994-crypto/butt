@@ -29,7 +29,7 @@ export function Toaster() {
           </Toast>
         )
       })}
-      <ToastViewport className={toasts.length > 0 ? 'pointer-events-auto' : 'pointer-events-none'} />
+      <ToastViewport />
     </ToastProvider>
   )
 }
