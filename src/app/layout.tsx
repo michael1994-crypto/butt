@@ -29,11 +29,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <div style={{ position: 'relative', zIndex: 0 }}>
-          <FirebaseClientProvider>
-            {children}
-          </FirebaseClientProvider>
-        </div>
+        <FirebaseClientProvider>{children}</FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
