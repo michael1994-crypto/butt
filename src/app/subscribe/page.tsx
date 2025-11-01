@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -33,32 +33,6 @@ function SubscribePageContent() {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
-  useEffect(() => {
-    // This effect now correctly handles the redirect *away* from subscribe if the user is already paid.
-    if (userProfile && userProfile.subscriptionStatus === 'paid') {
-      router.push('/');
-    }
-  }, [userProfile, router]);
-
-
-  if (isUserLoading || isProfileLoading) {
-    return (
-      <div className="flex h-dvh items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  // This prevents rendering the subscribe page content while the redirect is happening.
-  if (userProfile && userProfile.subscriptionStatus === 'paid') {
-    return (
-       <div className="flex h-dvh items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4">Redirecting...</p>
-      </div>
-    );
-  }
-  
   const handleSubscribe = async () => {
     if (!user || !userDocRef) return;
 
@@ -71,10 +45,7 @@ function SubscribePageContent() {
             title: 'Payment Successful!',
             description: "Welcome to Defect Plus! You'll be redirected shortly.",
         });
-        // FIX: Re-introduce the router push after successful payment.
-        // The AuthGuard will handle cases where a paid user lands here, but for the
-        // immediate user feedback, this is better.
-        router.push('/');
+        // The AuthGuard will handle the redirect automatically when it sees the 'paid' status.
     }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
@@ -87,6 +58,14 @@ function SubscribePageContent() {
     });
   };
 
+  if (isUserLoading || isProfileLoading) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
