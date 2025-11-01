@@ -26,6 +26,7 @@ export const createPaymentIntent = onCall<PaymentRequest, Promise<PaymentRespons
       throw new HttpsError("unauthenticated", "You must be logged in to create a payment.");
     }
     
+    // Initialize Stripe inside the function handler
     const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2024-06-20" });
 
     const { amount, currency } = request.data;
