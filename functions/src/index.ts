@@ -1,30 +1,80 @@
 
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
-import Stripe from 'stripe';
+import * as functions from "firebase-functions";
+import * as admin from "firebase-admin";
+import Stripe from "stripe";
 
 admin.initializeApp();
 
+// It's safer to check if the secret key exists before initializing
 const stripeSecret = functions.config().stripe?.secret;
-const webhookSecret = functions.config().stripe?.webhook_secret;
-
 if (!stripeSecret) {
   console.error(
-    'CRITICAL: Stripe secret key is not set. Use `firebase functions:config:set stripe.secret="your_stripe_secret_key"`'
-  );
-}
-if (!webhookSecret) {
-  console.error(
-    'CRITICAL: Stripe webhook secret is not set. Use `firebase functions:config:set stripe.webhook_secret="your_webhook_secret"`'
+    "CRITICAL: Stripe secret key is not set. Use `firebase functions:config:set stripe.secret=\"your_stripe_secret_key\"`"
   );
 }
 
-const stripe = stripeSecret
-  ? new Stripe(stripeSecret, {
-      apiVersion: '2024-06-20',
-      typescript: true,
-    })
-  : null;
+const stripe = stripeSecret ? new Stripe(stripeSecret, {
+  apiVersion: "2024-06-20", // Use a specific, current API version
+  typescript: true,
+}) : null;
+
+
+export const createPaymentIntent = functions.https.onCall(
+  async (data, context) => {
+    if (!stripe) {
+      console.error("Stripe is not initialized. STRIPE_SECRET_KEY may be missing.");
+      throw new functions.https.HttpsError(
+        'internal',
+        'The payment service is not configured correctly.'
+      );
+    }
+    
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "You must be logged in to create a payment."
+      );
+    }
+
+    const { amount, currency } = data;
+    const userId = context.auth.uid; // Always use the authenticated user's ID
+
+    if (!amount || !currency) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Amount and currency are required."
+      );
+    }
+
+    try {
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount,
+        currency,
+        automatic_payment_methods: { enabled: true },
+        metadata: { userId },
+      });
+
+      // Store a record of the payment intent in Firestore
+      await admin.firestore().collection("payments").doc(paymentIntent.id).set({
+        userId,
+        amount,
+        currency,
+        stripePaymentIntentId: paymentIntent.id,
+        status: paymentIntent.status,
+        paymentDate: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      return { clientSecret: paymentIntent.client_secret };
+    } catch (error: any) {
+      console.error(`Stripe PaymentIntent creation failed for user ${userId}:`, error);
+      throw new functions.https.HttpsError("internal", error.message);
+    }
+  }
+);
+
+
+// The webhook and checkout session functions remain for future use or if you switch back
+const webhookSecret = functions.config().stripe?.webhook_secret;
 
 /**
  * Creates a Stripe Checkout Session for a one-time payment.
@@ -140,6 +190,33 @@ export const stripeWebhook = functions.https.onRequest(
         return;
       }
     }
+
+    // Handle payment_intent.succeeded for the new Payment Intent flow
+    if (event.type === 'payment_intent.succeeded') {
+        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const userId = paymentIntent.metadata.userId;
+
+        if (!userId) {
+            console.error('CRITICAL: No userId in payment_intent.succeeded metadata.');
+            response.status(400).send('Webhook Error: Missing user identifier in metadata.');
+            return;
+        }
+
+        try {
+            const userRef = admin.firestore().collection('users').doc(userId);
+            await userRef.update({ subscriptionStatus: 'paid' });
+
+            const paymentRef = admin.firestore().collection('payments').doc(paymentIntent.id);
+            await paymentRef.update({ status: 'succeeded' });
+
+            console.log(`Successfully updated subscription and payment status for user ${userId}.`);
+        } catch (err) {
+            console.error(`Error handling payment_intent.succeeded for user ${userId}:`, err);
+            response.status(500).json({ received: true, error: `Failed to update user/payment: ${err}` });
+            return;
+        }
+    }
+
 
     response.json({ received: true });
   }
