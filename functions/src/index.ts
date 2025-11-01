@@ -4,17 +4,26 @@ import Stripe from 'stripe';
 
 admin.initializeApp();
 
+// It's recommended to set the Stripe secret key in Firebase environment variables
+// firebase functions:config:set stripe.secret="your_stripe_secret_key"
+// For local development, you can use a .env file, which is loaded by the emulator.
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
+
 if (!stripeSecret) {
   console.error(
     'Stripe secret key is not set. Please set the STRIPE_SECRET_KEY environment variable.'
   );
 }
+// The non-null assertion (!) is used here because we've checked for the key's existence.
+// The SDK expects a string, not string | undefined.
 const stripe = new Stripe(stripeSecret!, {
   apiVersion: '2024-06-20',
   typescript: true,
 });
 
+/**
+ * Creates a Stripe Checkout Session for a one-time payment.
+ */
 export const createStripeCheckoutSession = functions.https.onCall(
   async (data, context) => {
     // 1. Validate authentication
@@ -25,7 +34,11 @@ export const createStripeCheckoutSession = functions.https.onCall(
       );
     }
     const userId = context.auth.uid;
-    const { origin } = data; // Get origin from client
+    const { origin } = data; // Get origin from client to construct success/cancel URLs
+
+    if (!origin) {
+        throw new functions.https.HttpsError('invalid-argument', 'The function must be called with an origin URL.');
+    }
 
     try {
       // 2. Create a Stripe Checkout Session
@@ -38,17 +51,18 @@ export const createStripeCheckoutSession = functions.https.onCall(
               currency: 'usd',
               product_data: {
                 name: 'Defect Plus - Lifetime Access',
+                description: 'Unlimited defect tracking and report generation.',
               },
               unit_amount: 199, // $1.99 in cents
             },
             quantity: 1,
           },
         ],
-        // The client_reference_id is used by the webhook to identify the user
+        // IMPORTANT: This ID is used by the webhook to identify which user to provision.
         client_reference_id: userId,
-        // In a real app, these would be dynamic and include the report ID
-        success_url: `${origin}/?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/subscribe`,
+        // In a real app, these would be dynamic and could include a report ID, etc.
+        success_url: `${origin}/?session_id={CHECKOUT_SESSION_ID}`, // Redirect back to dashboard on success
+        cancel_url: `${origin}/subscribe`, // Return to subscribe page on cancellation
       });
 
       // 3. Return the session URL to the client
@@ -60,27 +74,36 @@ export const createStripeCheckoutSession = functions.https.onCall(
       }
       return { url: session.url };
     } catch (error: any) {
-      console.error('Stripe Checkout Session error:', error);
+      console.error('Stripe Checkout Session creation error:', error);
       throw new functions.https.HttpsError(
         'internal',
-        'An error occurred while creating the checkout session.'
+        'An error occurred while creating the checkout session: ' + error.message
       );
     }
   }
 );
 
-// Webhook to handle successful payments from Stripe
-// This would be deployed as a separate HTTP function.
+/**
+ * Webhook to handle successful payments from Stripe and provision access.
+ */
 export const stripeWebhook = functions.https.onRequest(
   async (request, response) => {
     const sig = request.headers['stripe-signature'] as string;
-    let event;
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!webhookSecret) {
+        console.error('Stripe webhook secret is not set.');
+        response.status(500).send('Webhook secret not configured.');
+        return;
+    }
+    
+    let event: Stripe.Event;
 
     try {
       event = stripe.webhooks.constructEvent(
         request.rawBody,
         sig,
-        process.env.STRIPE_WEBHOOK_SECRET!
+        webhookSecret
       );
     } catch (err: any) {
       console.error('Webhook signature verification failed.', err.message);
@@ -94,7 +117,7 @@ export const stripeWebhook = functions.https.onRequest(
       const userId = session.client_reference_id;
 
       if (!userId) {
-        console.error('No client_reference_id in checkout session.');
+        console.error('CRITICAL: No client_reference_id in checkout.session.completed event. Cannot provision user.');
         response.status(400).send('Webhook Error: Missing user identifier.');
         return;
       }
@@ -103,10 +126,11 @@ export const stripeWebhook = functions.https.onRequest(
       try {
         const userRef = admin.firestore().collection('users').doc(userId);
         await userRef.update({ subscriptionStatus: 'paid' });
-        console.log(`Successfully updated subscription for user ${userId}`);
+        console.log(`Successfully updated subscription for user ${userId} to paid.`);
       } catch (err) {
-        console.error(`Error updating user ${userId}:`, err);
-        response.status(500).json({ received: true, error: err });
+        console.error(`Error updating user ${userId} subscription status:`, err);
+        // Respond with 500 to let Stripe know it failed and it will retry.
+        response.status(500).json({ received: true, error: `Failed to update user: ${err}` });
         return;
       }
     }
