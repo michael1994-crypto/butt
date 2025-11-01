@@ -55,7 +55,8 @@ service cloud.firestore {
     
     /**
      * @description Manages payments. Users can only create their own payments.
-     * Reading and updating payments is restricted for security.
+     * Reading and updating payments is restricted for security. Cloud Functions with admin
+     * privileges are expected to manage payment status updates.
      */
     match /payments/{paymentId} {
       allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
