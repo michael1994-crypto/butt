@@ -1,47 +1,51 @@
 // src/index.ts
 import Stripe from "stripe";
-import { https } from "firebase-functions/v2";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import * as functions from "firebase-functions";
 
 admin.initializeApp();
 
-// Replace this with your actual secret or use Secret Manager
-const stripeSecret = process.env.STRIPE_SECRET_KEY || "sk_test_..."; 
-const stripe = new Stripe(stripeSecret, { apiVersion: "2023-10-16" });
+const stripe = new Stripe(functions.config().stripe.secret, {
+  apiVersion: "2023-10-16",
+});
 
-// Create Checkout Session
-export const createStripeCheckoutSession = https.onRequest(async (req, res) => {
+export const createStripeCheckoutSession = onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new HttpsError("unauthenticated", "You must be logged in.");
+  }
+  
   try {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
-      mode: "subscription",
+      mode: "payment",
       line_items: [
         {
           price_data: {
             currency: "usd",
             product_data: {
-              name: "Your App Subscription",
+              name: "Defect Plus - Lifetime Access",
             },
             unit_amount: 199, // $1.99 in cents
-            recurring: { interval: "month" },
           },
           quantity: 1,
         },
       ],
-      success_url: "https://yourapp.com/success",
-      cancel_url: "https://yourapp.com/cancel",
+      success_url: `${functions.config().app.url}/?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${functions.config().app.url}/subscribe`,
+      client_reference_id: context.auth.uid,
     });
-    res.json({ url: session.url });
+    return { url: session.url };
   } catch (error: any) {
     console.error("Error creating checkout session:", error);
-    res.status(500).json({ error: error.message });
+    throw new HttpsError("internal", error.message);
   }
 });
 
-// Stripe Webhook
-export const stripeWebhook = https.onRequest(async (req, res) => {
-  const sig = req.headers["stripe-signature"] as string | undefined;
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "whsec_...";
+
+export const stripeWebhook = functions.https.onRequest(async (req, res) => {
+  const sig = req.headers["stripe-signature"];
+  const webhookSecret = functions.config().stripe.webhook_secret;
 
   let event: Stripe.Event;
 
@@ -49,16 +53,18 @@ export const stripeWebhook = https.onRequest(async (req, res) => {
     if (!sig) throw new Error("Missing Stripe signature");
     event = stripe.webhooks.constructEvent(req.rawBody, sig, webhookSecret);
 
-    switch (event.type) {
-      case "checkout.session.completed":
-        const session = event.data.object as Stripe.Checkout.Session;
-        console.log("Checkout session completed:", session.id);
-        break;
-      default:
-        console.log(`Unhandled event type ${event.type}`);
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const clientReferenceId = session.client_reference_id;
+
+      if (clientReferenceId) {
+        const userRef = admin.firestore().collection("users").doc(clientReferenceId);
+        await userRef.update({ subscriptionStatus: "paid" });
+        console.log(`Updated subscription status for user: ${clientReferenceId}`);
+      }
     }
 
-    res.status(200).send("Webhook received");
+    res.status(200).send({ received: true });
   } catch (err: any) {
     console.error("Webhook error:", err.message);
     res.status(400).send(`Webhook Error: ${err.message}`);
