@@ -26,7 +26,7 @@ export const createStripeCheckoutSession = onCall(
     }
 
     try {
-      const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2024-06-20" });
+      const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2023-10-16" });
 
       // Create checkout session
       const session = await stripe.checkout.sessions.create({
@@ -63,7 +63,7 @@ export const stripeWebhook = onCall(
   { secrets: [stripeSecret] },
   async (request) => {
     
-    const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2024-06-20" });
+    const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2023-10-16" });
     
     // This is a placeholder. In a real application, you would verify the webhook
     // signature and handle the event (e.g., update the user's subscription status in Firestore).
