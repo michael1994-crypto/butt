@@ -35,8 +35,21 @@ function SubscribePageContent() {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
+  // Check for successful payment from URL query parameter
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("session_id")) {
+      toast({
+        title: "Payment Successful!",
+        description: "Thank you for subscribing. Your account has been upgraded.",
+      });
+      // The webhook will update the user's status, and the AuthGuard will redirect.
+    }
+  }, [toast, router]);
+
+
   const handleSubscribe = async () => {
-    if (!user || !userDocRef) {
+    if (!user) {
         toast({
             variant: 'destructive',
             title: 'Error',
@@ -49,47 +62,31 @@ function SubscribePageContent() {
 
     try {
         const functions = getFunctions();
-        const createPaymentIntent = httpsCallable(functions, 'createPaymentIntent');
+        const createStripeCheckoutSession = httpsCallable(functions, 'createStripeCheckoutSession');
         
-        const result = await createPaymentIntent({
-            amount: 199, // Represents $1.99 in cents
-            currency: "usd",
+        const result = await createStripeCheckoutSession({
+            origin: window.location.origin
         });
 
-        const clientSecret = (result.data as any)?.clientSecret;
+        const url = (result.data as any)?.url;
 
-        if (clientSecret) {
-          console.log("PaymentIntent clientSecret:", clientSecret);
-          
-          // For this demo, we will simulate a successful payment after getting the secret.
-          // In a real app, this would be handled by a webhook from Stripe to a Cloud Function
-          // that updates the user's subscription status upon successful payment.
-          const updatedData = { subscriptionStatus: 'paid' as const };
-          await setDoc(userDocRef, updatedData, { merge: true });
-
-          toast({
-              title: 'Payment Intent Created!',
-              description: "Demo successful! Redirecting to your dashboard...",
-          });
-
-          // Redirect on success
-          router.push('/');
-
+        if (url) {
+          // Redirect the user to the Stripe Checkout page
+          window.location.href = url;
         } else {
-          // This should not happen if the function executes successfully
-          throw new Error("clientSecret was not returned from the function.");
+          throw new Error("Checkout URL was not returned from the function.");
         }
         
     } catch (error: any) {
-        console.error("Error creating payment intent:", error);
+        console.error("Error creating Stripe checkout session:", error);
         toast({
             variant: 'destructive',
             title: 'Payment Failed',
-            description: error.message || 'An unexpected error occurred.',
+            description: error.message || 'An unexpected error occurred while setting up payment.',
         });
-    } finally {
         setIsProcessing(false);
     }
+    // No need to set isProcessing to false if redirecting.
   };
 
   const isLoading = isUserLoading || (user && isProfileLoading);
@@ -142,7 +139,7 @@ function SubscribePageContent() {
         <CardFooter>
           <Button className="w-full" onClick={handleSubscribe} disabled={isProcessing}>
             {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isProcessing ? 'Processing...' : 'Subscribe Now'}
+            {isProcessing ? 'Redirecting to payment...' : 'Subscribe Now'}
           </Button>
         </CardFooter>
       </Card>
