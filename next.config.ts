@@ -40,9 +40,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  turbo: {
-      rules: {},
-  },
 };
 
 export default pwa(nextConfig);
