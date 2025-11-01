@@ -19,6 +19,7 @@ import { UserProfile } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { AuthGuard } from '@/components/auth-guard';
 
 function SubscribePageContent() {
   const { user, isUserLoading } = useUser();
@@ -50,24 +51,32 @@ function SubscribePageContent() {
         const functions = getFunctions();
         const createPaymentIntent = httpsCallable(functions, 'createPaymentIntent');
         
+        // This is where you would integrate a real payment provider like Stripe Elements
+        // For this demo, we'll call the function and log the secret.
         const result = await createPaymentIntent({
             amount: 199, // $1.99 in cents
             currency: "usd",
             userId: user.uid
         });
 
-        // This is where you would integrate a real payment provider like Stripe Elements
-        // using the clientSecret from result.data.clientSecret
-        console.log("PaymentIntent clientSecret:", (result.data as any).clientSecret);
+        const clientSecret = (result.data as any)?.clientSecret;
 
-        // For this demo, we'll simulate a successful payment and update the user's status.
-        const updatedData = { subscriptionStatus: 'paid' as const };
-        await setDoc(userDocRef, updatedData, { merge: true });
+        if (clientSecret) {
+          console.log("PaymentIntent clientSecret:", clientSecret);
+          
+          // For this test, we will simulate a successful payment after getting the secret
+          // and update the user's status.
+          const updatedData = { subscriptionStatus: 'paid' as const };
+          await setDoc(userDocRef, updatedData, { merge: true });
 
-        toast({
-            title: 'Payment Successful!',
-            description: "Welcome to Defect Plus! You'll be redirected shortly.",
-        });
+          toast({
+              title: 'Payment Intent Created!',
+              description: "Check the console for the clientSecret. Redirecting...",
+          });
+
+        } else {
+          throw new Error("clientSecret was not returned from the function.");
+        }
         
     } catch (error: any) {
         console.error("Error creating payment:", error);
