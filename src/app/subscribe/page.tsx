@@ -72,8 +72,10 @@ function SubscribePageContent() {
             title: 'Payment Successful!',
             description: "Welcome to Defect Plus! You'll be redirected shortly.",
         });
-        // THE FIX: No longer optimistically redirecting.
-        // The AuthGuard listening to the data change will handle the redirect.
+        // FIX: Re-introduce the router push after successful payment.
+        // The AuthGuard will handle cases where a paid user lands here, but for the
+        // immediate user feedback, this is better.
+        router.push('/');
     }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
