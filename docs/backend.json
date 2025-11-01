@@ -126,15 +126,15 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Payment entity."
+          "description": "Unique identifier for the Payment entity, typically the Stripe Payment Intent ID."
         },
         "userId": {
           "type": "string",
           "description": "Reference to the User who made the payment. (Relationship: User 1:N Payment)"
         },
-        "stripeChargeId": {
+        "stripePaymentIntentId": {
           "type": "string",
-          "description": "Stripe Charge ID associated with the payment."
+          "description": "Stripe Payment Intent ID associated with the payment."
         },
         "amount": {
           "type": "number",
@@ -155,17 +155,16 @@
         },
         "status": {
           "type": "string",
-          "description": "Status of the payment (e.g., Success, Failed, Pending)."
+          "description": "Status of the payment (e.g., requires_payment_method, succeeded, failed)."
         }
       },
       "required": [
         "id",
         "userId",
-        "stripeChargeId",
+        "stripePaymentIntentId",
         "amount",
         "currency",
         "paymentDate",
-        "paymentMethod",
         "status"
       ]
     }
