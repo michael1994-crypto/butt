@@ -56,11 +56,26 @@ export const stripeWebhook = functions.https.onRequest(async (req, res) => {
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
       const clientReferenceId = session.client_reference_id;
+      const paymentIntentId = session.payment_intent;
 
       if (clientReferenceId) {
         const userRef = admin.firestore().collection("users").doc(clientReferenceId);
         await userRef.update({ subscriptionStatus: "paid" });
         console.log(`Updated subscription status for user: ${clientReferenceId}`);
+        
+        if (paymentIntentId && typeof paymentIntentId === 'string') {
+          // Additionally, create a payment record
+          const paymentRef = admin.firestore().collection("payments").doc(paymentIntentId);
+          await paymentRef.set({
+              userId: clientReferenceId,
+              stripePaymentIntentId: paymentIntentId,
+              amount: session.amount_total, // amount in cents
+              currency: session.currency,
+              paymentDate: admin.firestore.FieldValue.serverTimestamp(),
+              status: 'succeeded'
+          });
+          console.log(`Created payment record for payment intent: ${paymentIntentId}`);
+        }
       }
     }
 
