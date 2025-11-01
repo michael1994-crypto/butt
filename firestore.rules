@@ -54,13 +54,14 @@ service cloud.firestore {
     }
     
     /**
-     * @description Manages payments. Publicly readable, authenticated write.
-     * This collection is not currently used in the application.
+     * @description Manages payments. Users can only create their own payments.
+     * Reading and updating payments is restricted for security.
      */
     match /payments/{paymentId} {
-      allow get: if true;
-      allow list: if true;
-      allow create, update, delete: if isSignedIn();
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if false; // Disallow listing all payments for security.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Payments should not be updatable/deletable by clients.
     }
   }
 
