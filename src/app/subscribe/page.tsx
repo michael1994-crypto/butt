@@ -3,6 +3,7 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { doc, setDoc } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -34,28 +35,56 @@ function SubscribePageContent() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const handleSubscribe = async () => {
-    if (!user || !userDocRef) return;
+    if (!user || !userDocRef) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'You must be logged in to subscribe.',
+        });
+        return;
+    }
 
     setIsProcessing(true);
-    
-    const updatedData = { subscriptionStatus: 'paid' };
 
-    setDoc(userDocRef, updatedData, { merge: true }).then(() => {
+    try {
+        const functions = getFunctions();
+        const createPaymentIntent = httpsCallable(functions, 'createPaymentIntent');
+        
+        const result = await createPaymentIntent({
+            amount: 199, // $1.99 in cents
+            currency: "usd",
+            userId: user.uid
+        });
+
+        // This is where you would integrate a real payment provider like Stripe Elements
+        // using the clientSecret from result.data.clientSecret
+        console.log("PaymentIntent clientSecret:", (result.data as any).clientSecret);
+
+        // For this demo, we'll simulate a successful payment and update the user's status.
+        const updatedData = { subscriptionStatus: 'paid' as const };
+        await setDoc(userDocRef, updatedData, { merge: true });
+
         toast({
             title: 'Payment Successful!',
             description: "Welcome to Defect Plus! You'll be redirected shortly.",
         });
-        // The AuthGuard will handle the redirect automatically when it sees the 'paid' status.
-    }).catch(async (serverError) => {
+        
+    } catch (error: any) {
+        console.error("Error creating payment:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Payment Failed',
+            description: error.message || 'An unexpected error occurred.',
+        });
         const permissionError = new FirestorePermissionError({
-            path: userDocRef.path,
-            operation: 'update',
-            requestResourceData: updatedData,
+            path: 'createPaymentIntent (Cloud Function)',
+            operation: 'write',
+            requestResourceData: { userId: user.uid, amount: 199 }
         });
         errorEmitter.emit('permission-error', permissionError);
-    }).finally(() => {
+    } finally {
         setIsProcessing(false);
-    });
+    }
   };
 
   if (isUserLoading || isProfileLoading) {
@@ -116,6 +145,8 @@ function SubscribePageContent() {
 
 export default function SubscribePage() {
     return (
-        <SubscribePageContent />
+        <AuthGuard>
+          <SubscribePageContent />
+        </AuthGuard>
     )
 }
