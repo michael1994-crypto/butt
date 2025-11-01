@@ -13,7 +13,6 @@ import {
 import { Loader2, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
-import { AuthGuard } from '@/components/auth-guard';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
 
@@ -59,6 +58,7 @@ function SubscribePageContent() {
         'createStripeCheckoutSession'
       );
 
+      // Pass the origin for the success and cancel URLs
       const result: any = await createStripeCheckoutSession({
         origin: window.location.origin,
       });
@@ -149,9 +149,5 @@ function SubscribePageContent() {
 }
 
 export default function SubscribePage() {
-  return (
-    <AuthGuard>
-      <SubscribePageContent />
-    </AuthGuard>
-  );
+    return <SubscribePageContent />;
 }
