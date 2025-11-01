@@ -65,7 +65,10 @@ function SubscribePageContent() {
             buyButtonId="buy_btn_1SOeDo7roDfqfezwRXHt5JTL"
             publishableKey="pk_test_51SORIM7roDfqfezwQ16lilQRmJtBKY9ZLy4gGnfrhHMAm9An5kcsum4Wof0wJHTJS294683HT6guah7sXcjD3fFd00vZbV8FdL"
             clientReferenceId={user?.uid}
+            successUrl="/"
+            cancelUrl="/subscribe"
           />
+  
           <p className="text-center text-xs text-muted-foreground">
             Payments are securely processed by Stripe.
           </p>
