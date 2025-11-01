@@ -88,7 +88,7 @@ function SubscribePageContent() {
         const permissionError = new FirestorePermissionError({
             path: 'createPaymentIntent (Cloud Function)',
             operation: 'write',
-            requestResourceData: { userId: user.uid, amount: 199 }
+            requestResourceData: { userId: user.uid, amount: 199, currency: 'usd' }
         });
         errorEmitter.emit('permission-error', permissionError);
     } finally {
