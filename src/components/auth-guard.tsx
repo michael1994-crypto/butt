@@ -14,7 +14,7 @@ interface AuthGuardProps {
   children: ReactNode;
 }
 
-const createUserProfile = (firestore: any, user: User) => {
+const createUserProfile = async (firestore: any, user: User) => {
   if (!firestore || !user) return;
   const userRef = doc(firestore, 'users', user.uid);
   const userProfile: UserProfile = {
@@ -22,14 +22,16 @@ const createUserProfile = (firestore: any, user: User) => {
     email: user.email || '',
     subscriptionStatus: 'unpaid',
   };
-  setDoc(userRef, userProfile, { merge: true }).catch(async (serverError) => {
+  try {
+    await setDoc(userRef, userProfile, { merge: true });
+  } catch(serverError) {
     const permissionError = new FirestorePermissionError({
       path: userRef.path,
       operation: 'write',
       requestResourceData: userProfile,
     });
     errorEmitter.emit('permission-error', permissionError);
-  });
+  }
 };
 
 export function AuthGuard({ children }: AuthGuardProps) {

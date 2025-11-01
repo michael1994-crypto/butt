@@ -68,7 +68,7 @@ export default function SignupPage() {
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
 
-  const createUserProfile = (user: User) => {
+  const createUserProfile = async (user: User) => {
     if (!firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
     const userProfile: UserProfile = {
@@ -77,14 +77,16 @@ export default function SignupPage() {
       subscriptionStatus: 'unpaid',
     };
 
-    setDoc(userRef, userProfile, { merge: true }).catch(async (serverError) => {
+    try {
+        await setDoc(userRef, userProfile, { merge: true });
+    } catch(serverError) {
       const permissionError = new FirestorePermissionError({
         path: userRef.path,
         operation: 'create',
         requestResourceData: userProfile,
       });
       errorEmitter.emit('permission-error', permissionError);
-    });
+    };
   };
 
   useEffect(() => {
@@ -111,7 +113,7 @@ export default function SignupPage() {
         email,
         password
       );
-      createUserProfile(userCredential.user);
+      await createUserProfile(userCredential.user);
       router.push('/subscribe');
     } catch (err: any) {
       setError(err.message);
@@ -127,7 +129,7 @@ export default function SignupPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       // This will create/update the user profile for both new and returning users
-      createUserProfile(result.user);
+      await createUserProfile(result.user);
       // The auth guard will handle redirection based on subscription status
     } catch (err: any) {
       setError(err.message);
