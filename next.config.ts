@@ -7,7 +7,7 @@ const pwa = withPWAInit({
   // Recommended: set to false when testing in development
   register: true,
   skipWaiting: true,
-  allowedOrigins: ['https://9000-firebase-studio-1761645024463.cluster-qxqlf3vb3nbf2r42l5qfoebdry.cloudworkstations.dev'],
+  allowedOrigins: ['https://defectplus.com', 'https://9000-firebase-studio-1761645024463.cluster-qxqlf3vb3nbf2r42l5qfoebdry.cloudworkstations.dev'],
 });
 
 const nextConfig: NextConfig = {
