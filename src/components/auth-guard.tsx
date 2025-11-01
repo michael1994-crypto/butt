@@ -63,7 +63,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     
     setAuthStatus('routing');
 
-    // Rule 1: No user authenticated
+    // Rule 1: No user authenticated. Redirect to login if not already on an auth page.
     if (!user) {
       if (pathname !== '/login' && pathname !== '/signup') {
         router.push('/login');
@@ -75,12 +75,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     // After this point, user is authenticated via Firebase Auth.
     
-    // Rule 2: User exists, but no Firestore profile yet (very brief state after signup)
+    // Rule 2: User exists, but no Firestore profile yet. Create one.
+    // The hook will re-run once the profile is created and proceed.
     if (!userProfile) {
-      // Create the profile. The hook will re-run and the logic will proceed
-      // to the next rules once the profile is available.
       createUserProfile(firestore, user);
-      return; 
+      return; // Stay in 'routing' state until profile is created and detected.
     }
 
     // After this point, user is authenticated AND has a Firestore profile.
@@ -89,22 +88,22 @@ export function AuthGuard({ children }: AuthGuardProps) {
     const isAuthPage = pathname === '/login' || pathname === '/signup';
     const isSubscribePage = pathname === '/subscribe';
     
-    // Rule 3: User is paid
+    // Rule 3: User is paid. Redirect away from auth/subscribe pages if necessary.
     if (isPaid) {
       if (isAuthPage || isSubscribePage) {
         router.push('/');
       } else {
-        setAuthStatus('finished');
+        setAuthStatus('finished'); // User is paid and on a correct page.
       }
       return;
     }
 
-    // Rule 4: User is unpaid
+    // Rule 4: User is unpaid. Redirect to subscribe page if not on an allowed path.
     const allowedUnpaidPaths = ['/subscribe', '/code'];
     if (!allowedUnpaidPaths.includes(pathname)) {
       router.push('/subscribe');
     } else {
-      setAuthStatus('finished');
+      setAuthStatus('finished'); // User is unpaid but on an allowed page.
     }
     
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname, firestore]);
