@@ -8,12 +8,8 @@ admin.initializeApp();
 // firebase functions:config:set stripe.secret="your_stripe_secret_key"
 // For local development, you can use a .env file, which is loaded by the emulator.
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-if (!stripeSecret) {
-  console.error(
-    'Stripe secret key is not set. Please set the STRIPE_SECRET_KEY environment variable.'
-  );
-}
 // The non-null assertion (!) is used here because we've checked for the key's existence.
 // The SDK expects a string, not string | undefined.
 const stripe = new Stripe(stripeSecret!, {
@@ -26,6 +22,13 @@ const stripe = new Stripe(stripeSecret!, {
  */
 export const createStripeCheckoutSession = functions.https.onCall(
   async (data, context) => {
+    if (!stripeSecret) {
+      console.error('CRITICAL: Stripe secret key is not set. The function cannot initialize Stripe.');
+      throw new functions.https.HttpsError(
+        'internal',
+        'The server is missing critical configuration. Please contact support.'
+      );
+    }
     // 1. Validate authentication
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -88,14 +91,13 @@ export const createStripeCheckoutSession = functions.https.onCall(
  */
 export const stripeWebhook = functions.https.onRequest(
   async (request, response) => {
-    const sig = request.headers['stripe-signature'] as string;
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
     if (!webhookSecret) {
-        console.error('Stripe webhook secret is not set.');
+        console.error('CRITICAL: Stripe webhook secret is not set. Cannot process webhooks.');
         response.status(500).send('Webhook secret not configured.');
         return;
     }
+    
+    const sig = request.headers['stripe-signature'] as string;
     
     let event: Stripe.Event;
 
