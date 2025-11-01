@@ -220,7 +220,7 @@
           "schema": {
             "$ref": "#/backend/entities/Image"
           },
-          "description": "Stores image metadata.  Images are globally accessible for reading (storage URLs), but only authorized users (e.g., those associated with a defect report) can create/update/delete.  Consider linking Image to DefectReport with a denormalized `defectReportId` field on the image if granular access control is needed based on the DefectReport.",
+          "description": "Stores image metadata.  Images are globally accessible for reading (storage URLs), but only authorized users (e.g., those associated with a defect report) can create/update/delete.  Consider linking Image to DefectReport with a denormalized \`defectReportId\` field on the image if granular access control is needed based on the DefectReport.",
           "params": [
             {
               "name": "imageId",
@@ -236,7 +236,7 @@
           "schema": {
             "$ref": "#/backend/entities/Payment"
           },
-          "description": "Stores payment information. Payments are globally accessible for reading, but can only be created or updated by authenticated users. Considers adding denormalized `userId` field for authorization",
+          "description": "Stores payment information. Payments are globally accessible for reading, but can only be created or updated by authenticated users. Considers adding denormalized \`userId\` field for authorization",
           "params": [
             {
               "name": "paymentId",
@@ -246,6 +246,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, adhering to the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). It also adheres to the principle that all documents in a single collection must share a homogeneous security posture. \n\n1.  **Authorization Independence:** Achieved primarily through denormalization. The structure avoids `get()` calls in security rules by including necessary authorization data directly within documents, especially for collaborative data.\n\n2.  **Clarity of Intent:** The structure clearly defines the purpose of each collection and document, making it easier to understand and debug security rules.\n\n3.  **DBAC (No Custom Claims):** User roles will be stored directly in the `/users/{userId}` document. Security rules will rely solely on `request.auth.uid` and the data within the user document, avoiding complex custom claims.\n\n4.  **QAPs (Rules are not Filters):**  The data structure allows for secure `list` operations.  Path-based ownership and membership maps, combined with clear segregation of data, ensure that rules can efficiently filter data without exposing unauthorized information.\n\nThe structure includes collections for `users`, `images`, `payments`, and `defectReports`. Defect reports are created under the users collection which supports the principle of path based ownership and helps simplify security rules."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, adhering to the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). It also adheres to the principle that all documents in a single collection must share a homogeneous security posture. \n\n1.  **Authorization Independence:** Achieved primarily through denormalization. The structure avoids \`get()\` calls in security rules by including necessary authorization data directly within documents, especially for collaborative data.\n\n2.  **Clarity of Intent:** The structure clearly defines the purpose of each collection and document, making it easier to understand and debug security rules.\n\n3.  **DBAC (No Custom Claims):** User roles will be stored directly in the \`/users/{userId}\` document. Security rules will rely solely on \`request.auth.uid\` and the data within the user document, avoiding complex custom claims.\n\n4.  **QAPs (Rules are not Filters):**  The data structure allows for secure \`list\` operations.  Path-based ownership and membership maps, combined with clear segregation of data, ensure that rules can efficiently filter data without exposing unauthorized information.\n\nThe structure includes collections for \`users\`, \`images\`, \`payments\`, and \`defectReports\`. Defect reports are created under the users collection which supports the principle of path based ownership and helps simplify security rules."
   }
 }
