@@ -1,15 +1,12 @@
 
-import { onCall } from "firebase-functions/v2/https";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import Stripe from "stripe";
+import { defineSecret } from 'firebase-functions/params';
 
 admin.initializeApp();
 
-// Use environment variable for secret
-const stripeSecret = process.env.STRIPE_SECRET_KEY;
-if (!stripeSecret) throw new Error("Missing STRIPE_SECRET_KEY");
-
-const stripe = new Stripe(stripeSecret, { apiVersion: "2024-06-20" });
+const stripeSecret = defineSecret("STRIPE_SECRET_KEY");
 
 // Type-safe request/response
 interface PaymentRequest {
@@ -22,17 +19,19 @@ interface PaymentResponse {
 }
 
 // Callable function
-export const createPaymentIntent = onCall<PaymentRequest, Promise<PaymentResponse>>(
+export const createPaymentIntent = onCall<PaymentRequest, Promise<PaymentResponse>>({secrets: [stripeSecret]},
   async (request) => {
     // Authentication check
     if (!request.auth?.uid) {
-      throw new functions.https.HttpsError("unauthenticated", "You must be logged in to create a payment.");
+      throw new HttpsError("unauthenticated", "You must be logged in to create a payment.");
     }
+    
+    const stripe = new Stripe(stripeSecret.value(), { apiVersion: "2024-06-20" });
 
     const { amount, currency } = request.data;
     const userId = request.auth.uid;
 
-    if (!amount || !currency) throw new functions.https.HttpsError("invalid-argument", "Missing amount or currency");
+    if (!amount || !currency) throw new HttpsError("invalid-argument", "Missing amount or currency");
 
     try {
       const paymentIntent = await stripe.paymentIntents.create({
@@ -58,7 +57,7 @@ export const createPaymentIntent = onCall<PaymentRequest, Promise<PaymentRespons
       return { clientSecret: paymentIntent.client_secret };
     } catch (err: any) {
       console.error("Stripe error:", err);
-      throw new functions.https.HttpsError("internal", err.message);
+      throw new HttpsError("internal", err.message);
     }
   }
 );
