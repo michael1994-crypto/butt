@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { loadStripe } from '@stripe/stripe-js';
 
+// Initialize Stripe.js with the publishable key from environment variables.
+// It is safe to expose this key in client-side code.
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
 
 function SubscribePageContent() {
@@ -40,19 +42,21 @@ function SubscribePageContent() {
     }
 
     try {
+      // Get a reference to the callable function.
+      // Make sure the function is deployed in the 'us-central1' region or change it accordingly.
       const functions = getFunctions(app, 'us-central1');
       const createCheckoutSession = httpsCallable(functions, "createStripeCheckoutSession");
 
-      const result: any = await createCheckoutSession({
-        amount: 199, // $1.99 in cents
-        currency: "usd",
-      });
+      // Call the function. No data is needed as the price is fixed on the backend.
+      const result: any = await createCheckoutSession({});
 
       if (result.data.sessionId) {
+        // If the session ID is returned, get a Stripe instance.
         const stripe = await stripePromise;
         if (!stripe) {
             throw new Error("Stripe.js has not loaded yet.");
         }
+        // Redirect the user to the Stripe-hosted checkout page.
         await stripe.redirectToCheckout({ sessionId: result.data.sessionId });
       } else {
         throw new Error("Could not create checkout session.");
