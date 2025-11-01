@@ -16,7 +16,6 @@ import { Loader2, CheckCircle, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 import { useState, useEffect } from 'react';
-import { AuthGuard } from '@/components/auth-guard';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -138,8 +137,6 @@ function SubscribePageContent() {
 
 export default function SubscribePage() {
     return (
-        <AuthGuard>
-            <SubscribePageContent />
-        </AuthGuard>
+        <SubscribePageContent />
     )
 }
