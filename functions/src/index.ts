@@ -1,52 +1,47 @@
 
-import * as functions from "firebase-functions";
+import { onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import Stripe from "stripe";
 
 admin.initializeApp();
 
-// It's safer to check if the secret key exists before initializing
-const stripeSecret = functions.config().stripe?.secret;
+// Read Stripe secret from environment variable (set via `firebase functions:secrets:set`)
+const stripeSecret = process.env.STRIPE_SECRET_KEY;
 if (!stripeSecret) {
-  console.error(
-    "CRITICAL: Stripe secret key is not set. Use `firebase functions:config:set stripe.secret=\"your_stripe_secret_key\"`"
-  );
+  throw new Error("Missing STRIPE_SECRET_KEY environment variable");
 }
 
-const stripe = stripeSecret ? new Stripe(stripeSecret, {
-  apiVersion: "2024-06-20", // Use a specific, current API version
-  typescript: true,
-}) : null;
+// Initialize Stripe
+const stripe = new Stripe(stripeSecret, {
+  apiVersion: "2024-06-20",
+});
 
+// Type-safe request and response for the callable function
+interface PaymentRequest {
+  amount: number;       // amount in cents
+  currency: string;     // e.g. 'usd'
+}
 
-export const createPaymentIntent = functions.https.onCall(
-  async (data, context) => {
-    if (!stripe) {
-      console.error("Stripe is not initialized. STRIPE_SECRET_KEY may be missing.");
-      throw new functions.https.HttpsError(
-        'internal',
-        'The payment service is not configured correctly.'
-      );
+interface PaymentResponse {
+  clientSecret: string;
+}
+
+export const createPaymentIntent = onCall<PaymentRequest, Promise<PaymentResponse>>(
+  async (request) => {
+    // Ensure user is authenticated
+    if (!request.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "You must be logged in to create a payment.");
     }
-    
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        "unauthenticated",
-        "You must be logged in to create a payment."
-      );
-    }
 
-    const { amount, currency } = data;
-    const userId = context.auth.uid; // Always use the authenticated user's ID
+    const { amount, currency } = request.data;
+    const userId = request.auth.uid;
 
     if (!amount || !currency) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        "Amount and currency are required."
-      );
+      throw new functions.https.HttpsError("invalid-argument", "Missing amount or currency");
     }
 
     try {
+      // Create Stripe PaymentIntent
       const paymentIntent = await stripe.paymentIntents.create({
         amount,
         currency,
@@ -54,19 +49,23 @@ export const createPaymentIntent = functions.https.onCall(
         metadata: { userId },
       });
 
-      // Store a record of the payment intent in Firestore
+      if (!paymentIntent.client_secret) {
+        throw new Error("PaymentIntent client secret was not created.");
+      }
+      
+      // Store payment info in Firestore
       await admin.firestore().collection("payments").doc(paymentIntent.id).set({
         userId,
+        stripePaymentIntentId: paymentIntent.id,
         amount,
         currency,
-        stripePaymentIntentId: paymentIntent.id,
         status: paymentIntent.status,
         paymentDate: admin.firestore.FieldValue.serverTimestamp(),
       });
 
       return { clientSecret: paymentIntent.client_secret };
     } catch (error: any) {
-      console.error(`Stripe PaymentIntent creation failed for user ${userId}:`, error);
+      console.error("Stripe error:", error);
       throw new functions.https.HttpsError("internal", error.message);
     }
   }
@@ -74,7 +73,7 @@ export const createPaymentIntent = functions.https.onCall(
 
 
 // The webhook and checkout session functions remain for future use or if you switch back
-const webhookSecret = functions.config().stripe?.webhook_secret;
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 /**
  * Creates a Stripe Checkout Session for a one-time payment.
