@@ -23,7 +23,7 @@ service cloud.firestore {
      * @description Manages user profiles. Only the authenticated user can read or write their own profile.
      */
     match /users/{userId} {
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow create: if isSignedIn() && isOwner(userId);
       allow get, update, delete: if isSignedIn() && isOwner(userId);
       allow list: if false; // Disallow user listing for privacy.
     }
