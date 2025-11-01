@@ -14,110 +14,108 @@ interface AuthGuardProps {
   children: ReactNode;
 }
 
-// Function to create or update the user profile.
-// It's placed here to be accessible within the AuthGuard's logic.
 const createUserProfile = (firestore: any, user: User) => {
   if (!firestore || !user) return;
-
   const userRef = doc(firestore, 'users', user.uid);
   const userProfile: UserProfile = {
     id: user.uid,
     email: user.email || '',
-    subscriptionStatus: 'unpaid', // Always default to unpaid on creation/check
+    subscriptionStatus: 'unpaid',
   };
-
-  // Use setDoc with merge:true to create or update without overwriting existing fields
-  // if the document already exists (e.g., a returning Google sign-in user).
   setDoc(userRef, userProfile, { merge: true }).catch(async (serverError) => {
     const permissionError = new FirestorePermissionError({
       path: userRef.path,
-      operation: 'write', // Covers both create and update
+      operation: 'write',
       requestResourceData: userProfile,
     });
     errorEmitter.emit('permission-error', permissionError);
   });
 };
 
-
 export function AuthGuard({ children }: AuthGuardProps) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const pathname = usePathname();
-  const [authStatus, setAuthStatus] = useState<'loading' | 'routing' | 'finished'>('loading');
+  const [isRouting, setIsRouting] = useState(true);
 
   const userDocRef = useMemoFirebase(
     () => (firestore && user?.uid ? doc(firestore, 'users', user.uid) : null),
     [firestore, user?.uid]
   );
 
-  const { data: userProfile, isLoading: isProfileLoading } =
-    useDoc<UserProfile>(userDocRef);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isAssetLoading = isUserLoading || (user && isProfileLoading);
-    if (isAssetLoading) {
-      setAuthStatus('loading');
+    const isAuthPage = pathname === '/login' || pathname === '/signup';
+    const isPublicPage = isAuthPage || pathname === '/code' || pathname === '/subscribe';
+
+    // Wait until both auth and profile loading are complete
+    if (isUserLoading || (user && isProfileLoading)) {
       return;
     }
     
-    setAuthStatus('routing');
-
-    // Rule 1: No user authenticated. Redirect to login if not already on an auth page.
+    // CASE 1: User is not authenticated
     if (!user) {
-      if (pathname !== '/login' && pathname !== '/signup') {
+      if (!isAuthPage) {
         router.push('/login');
       } else {
-        setAuthStatus('finished');
+        setIsRouting(false);
       }
       return;
     }
 
-    // After this point, user is authenticated via Firebase Auth.
-    
-    // Rule 2: User exists, but no Firestore profile yet. Create one.
-    // The hook will re-run once the profile is created and proceed.
+    // After this, user IS authenticated.
+
+    // CASE 2: New user, profile doesn't exist yet. Create it.
+    // The hook will re-run once the profile is created. We just wait.
     if (!userProfile) {
-      createUserProfile(firestore, user);
-      return; // Stay in 'routing' state until profile is created and detected.
+        createUserProfile(firestore, user);
+        return; 
     }
 
-    // After this point, user is authenticated AND has a Firestore profile.
+    // After this, user profile IS available.
 
-    const isPaid = userProfile.subscriptionStatus === 'paid';
-    const isAuthPage = pathname === '/login' || pathname === '/signup';
-    const isSubscribePage = pathname === '/subscribe';
-    
-    // Rule 3: User is paid. Redirect away from auth/subscribe pages if necessary.
-    if (isPaid) {
-      if (isAuthPage || isSubscribePage) {
+    // CASE 3: User is authenticated and on an auth page (login/signup). Redirect them away.
+    if (isAuthPage) {
+      router.push('/');
+      return;
+    }
+
+    // CASE 4: User is unpaid.
+    if (userProfile.subscriptionStatus === 'unpaid') {
+      // If they aren't on the subscribe page or the code page, send them to subscribe.
+      if (pathname !== '/subscribe' && pathname !== '/code') {
+        router.push('/subscribe');
+      } else {
+        // They are on an allowed page for unpaid users.
+        setIsRouting(false);
+      }
+      return;
+    }
+
+    // CASE 5: User is paid.
+    if (userProfile.subscriptionStatus === 'paid') {
+      // If they are on the subscribe page, send them to the dashboard.
+      if (pathname === '/subscribe') {
         router.push('/');
       } else {
-        setAuthStatus('finished'); // User is paid and on a correct page.
+        // They are on a valid page for a paid user.
+        setIsRouting(false);
       }
       return;
     }
 
-    // Rule 4: User is unpaid. Redirect to subscribe page if not on an allowed path.
-    const allowedUnpaidPaths = ['/subscribe', '/code'];
-    if (!allowedUnpaidPaths.includes(pathname)) {
-      router.push('/subscribe');
-    } else {
-      setAuthStatus('finished'); // User is unpaid but on an allowed page.
-    }
-    
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname, firestore]);
 
-  const isLoading = authStatus === 'loading' || authStatus === 'routing';
-
-  if (isLoading) {
+  if (isRouting) {
     return (
       <div className="flex h-dvh items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4">{authStatus === 'loading' ? 'Verifying access...' : 'Finalizing setup...'}</p>
+        <p className="ml-4">Verifying access...</p>
       </div>
     );
   }
-  
+
   return <>{children}</>;
 }
