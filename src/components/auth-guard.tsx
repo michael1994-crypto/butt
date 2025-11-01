@@ -44,20 +44,23 @@ export function AuthGuard({ children }: AuthGuardProps) {
     [firestore, user?.uid]
   );
 
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+  const { data: userProfile, isLoading: isProfileLoading } =
+    useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
     const isAuthPage = pathname === '/login' || pathname === '/signup';
-    const isPublicPage = isAuthPage || pathname === '/code' || pathname === '/subscribe';
+    const isPublicPage = isAuthPage || pathname === '/code';
+    const isSubscribePage = pathname === '/subscribe';
 
     // Wait until both auth and profile loading are complete
     if (isUserLoading || (user && isProfileLoading)) {
+      setIsRouting(true);
       return;
     }
     
     // CASE 1: User is not authenticated
     if (!user) {
-      if (!isAuthPage) {
+      if (!isPublicPage) {
         router.push('/login');
       } else {
         setIsRouting(false);
@@ -67,16 +70,17 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     // After this, user IS authenticated.
 
-    // CASE 2: New user, profile doesn't exist yet. Create it.
-    // The hook will re-run once the profile is created. We just wait.
+    // CASE 2: New user, profile doesn't exist yet. Create it and wait.
     if (!userProfile) {
         createUserProfile(firestore, user);
+        // We stay in a loading state. The useDoc hook will re-run once the profile is created.
+        setIsRouting(true); 
         return; 
     }
 
     // After this, user profile IS available.
 
-    // CASE 3: User is authenticated and on an auth page (login/signup). Redirect them away.
+    // CASE 3: User is on an auth page (login/signup). Redirect them away.
     if (isAuthPage) {
       router.push('/');
       return;
@@ -84,8 +88,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     // CASE 4: User is unpaid.
     if (userProfile.subscriptionStatus === 'unpaid') {
-      // If they aren't on the subscribe page or the code page, send them to subscribe.
-      if (pathname !== '/subscribe' && pathname !== '/code') {
+      if (!isSubscribePage && !isPublicPage) {
         router.push('/subscribe');
       } else {
         // They are on an allowed page for unpaid users.
@@ -97,7 +100,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     // CASE 5: User is paid.
     if (userProfile.subscriptionStatus === 'paid') {
       // If they are on the subscribe page, send them to the dashboard.
-      if (pathname === '/subscribe') {
+      if (isSubscribePage) {
         router.push('/');
       } else {
         // They are on a valid page for a paid user.
@@ -105,6 +108,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
       }
       return;
     }
+
+    // Fallback case
+    setIsRouting(false);
 
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname, firestore]);
 

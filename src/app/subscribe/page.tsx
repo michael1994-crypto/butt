@@ -35,6 +35,7 @@ function SubscribePageContent() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
+    // This effect now correctly handles the redirect *away* from subscribe if the user is already paid.
     if (userProfile && userProfile.subscriptionStatus === 'paid') {
       router.push('/');
     }
@@ -49,6 +50,7 @@ function SubscribePageContent() {
     );
   }
 
+  // This prevents rendering the subscribe page content while the redirect is happening.
   if (userProfile && userProfile.subscriptionStatus === 'paid') {
     return (
        <div className="flex h-dvh items-center justify-center">
@@ -68,9 +70,10 @@ function SubscribePageContent() {
     setDoc(userDocRef, updatedData, { merge: true }).then(() => {
         toast({
             title: 'Payment Successful!',
-            description: 'Welcome to Defect Plus!',
+            description: "Welcome to Defect Plus! You'll be redirected shortly.",
         });
-        router.push('/');
+        // THE FIX: No longer optimistically redirecting.
+        // The AuthGuard listening to the data change will handle the redirect.
     }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
@@ -123,7 +126,7 @@ function SubscribePageContent() {
         <CardFooter>
           <Button className="w-full" onClick={handleSubscribe} disabled={isProcessing}>
             {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Subscribe Now
+            {isProcessing ? 'Processing...' : 'Subscribe Now'}
           </Button>
         </CardFooter>
       </Card>
