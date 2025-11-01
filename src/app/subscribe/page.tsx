@@ -1,7 +1,10 @@
-'use client';
 
-import { useUser } from '@/firebase';
-import { useRouter } from 'next/navigation';
+"use client";
+
+import { useState } from "react";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { useUser, useFirebaseApp } from "@/firebase";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -9,75 +12,51 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Loader2, CheckCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect } from 'react';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { Button } from '@/components/ui/button';
+} from "@/components/ui/card";
+import { Loader2, CheckCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-function SubscribePageContent() {
+export default function SubscribePage() {
+  const [isProcessing, setIsProcessing] = useState(false);
   const { user, isUserLoading } = useUser();
-  const router = useRouter();
+  const app = useFirebaseApp();
   const { toast } = useToast();
-  const [isRedirecting, setIsRedirecting] = useState(false);
-
-  // Check for successful payment from URL query parameter.
-  // This is triggered when Stripe redirects back to your app.
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    if (query.get('session_id')) {
-      toast({
-        title: 'Payment Successful!',
-        description:
-          'Thank you for subscribing. Your account has been upgraded.',
-        duration: 5000,
-      });
-      // The webhook will update the user's status, and the AuthGuard will redirect.
-      // We can also clear the query params from the URL for a cleaner look.
-      router.replace('/');
-    }
-  }, [toast, router]);
 
   const handleSubscribeClick = async () => {
+    setIsProcessing(true);
+
     if (!user) {
       toast({
-        variant: 'destructive',
-        title: 'Not logged in',
-        description: 'You must be logged in to subscribe.',
+        variant: "destructive",
+        title: "Not Authenticated",
+        description: "You must be signed in to subscribe.",
       });
+      setIsProcessing(false);
       return;
     }
 
-    setIsRedirecting(true);
-
     try {
-      const functions = getFunctions();
-      const createStripeCheckoutSession = httpsCallable(
-        functions,
-        'createStripeCheckoutSession'
-      );
+      const functions = getFunctions(app);
+      const createStripeCheckoutSession = httpsCallable(functions, "createStripeCheckoutSession");
 
-      // Pass the origin for the success and cancel URLs
       const result: any = await createStripeCheckoutSession({
         origin: window.location.origin,
       });
 
       if (result.data.url) {
-        // Redirect to Stripe's checkout page
         window.location.href = result.data.url;
       } else {
-        throw new Error('No checkout URL was returned from the function.');
+        throw new Error("Could not retrieve checkout URL.");
       }
+
     } catch (error: any) {
-      console.error('Error creating Stripe checkout session:', error);
+      console.error("Error creating checkout session:", error);
       toast({
-        variant: 'destructive',
-        title: 'Checkout Error',
-        description:
-          error.message || 'Could not initiate checkout. Please try again.',
+        variant: "destructive",
+        title: "Payment Error",
+        description: error.message || "An unexpected error occurred.",
       });
-      setIsRedirecting(false);
+      setIsProcessing(false);
     }
   };
 
@@ -90,64 +69,58 @@ function SubscribePageContent() {
   }
 
   return (
-    <>
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-headline">
-              Unlock Defect Plus
-            </CardTitle>
-            <CardDescription>
-              A one-time payment for lifetime access.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border-2 border-primary p-6">
-              <div className="mb-6 flex items-baseline justify-between">
-                <h3 className="text-xl font-bold">Lifetime Access</h3>
-                <p className="text-3xl font-bold">$1.99</p>
-              </div>
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-primary" />
-                  Unlimited Defect Tracking
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-primary" />
-                  AI-Powered Summaries
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-primary" />
-                  PDF Report Generation
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-primary" />
-                  Email Support
-                </li>
-              </ul>
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-3xl font-headline">
+            Unlock Defect Plus
+          </CardTitle>
+          <CardDescription>
+            A one-time payment for lifetime access.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-lg border-2 border-primary p-6">
+            <div className="mb-6 flex items-baseline justify-between">
+              <h3 className="text-xl font-bold">Lifetime Access</h3>
+              <p className="text-3xl font-bold">$1.99</p>
             </div>
-          </CardContent>
-          <CardFooter className="flex-col gap-4">
-            <Button
-              className="w-full"
-              onClick={handleSubscribeClick}
-              disabled={isRedirecting}
-            >
-              {isRedirecting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {isRedirecting ? 'Redirecting to Checkout...' : 'Subscribe Now'}
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              You will be redirected to Stripe to complete your purchase.
-            </p>
-          </CardFooter>
-        </Card>
-      </div>
-    </>
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-primary" />
+                Unlimited Defect Tracking
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-primary" />
+                AI-Powered Summaries
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-primary" />
+                PDF Report Generation
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-primary" />
+                Email Support
+              </li>
+            </ul>
+          </div>
+        </CardContent>
+        <CardFooter className="flex-col gap-4">
+          <Button
+            className="w-full"
+            onClick={handleSubscribeClick}
+            disabled={isProcessing}
+          >
+            {isProcessing && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            {isProcessing ? "Redirecting to Checkout..." : "Subscribe Now"}
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            You will be redirected to Stripe to complete your purchase.
+          </p>
+        </CardFooter>
+      </Card>
+    </div>
   );
-}
-
-export default function SubscribePage() {
-    return <SubscribePageContent />;
 }
