@@ -4,8 +4,13 @@ import Stripe from "stripe";
 
 admin.initializeApp();
 
-// Initialize Stripe
-const stripe = new Stripe(functions.config().stripe.secret, {
+// Initialize Stripe with the secret key from environment variables
+// Use process.env.STRIPE_SECRET_KEY for local development and deployed functions
+const stripeSecret = process.env.STRIPE_SECRET_KEY || functions.config().stripe.secret;
+if (!stripeSecret) {
+  console.error("Stripe secret key not set. Set STRIPE_SECRET_KEY environment variable.");
+}
+const stripe = new Stripe(stripeSecret, {
   apiVersion: "2025-04-30",
 });
 
@@ -52,4 +57,3 @@ export const createPaymentIntent = functions.https.onCall(
     }
   }
 );
-
