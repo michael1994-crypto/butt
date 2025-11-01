@@ -51,10 +51,6 @@ function SubscribePageContent() {
         const functions = getFunctions();
         const createPaymentIntent = httpsCallable(functions, 'createPaymentIntent');
         
-        // In a real app, you'd use Stripe Elements here to collect payment details
-        // and confirm the payment on the client side with the clientSecret.
-        // For this demo, we'll just call the function and log the secret.
-        
         const result = await createPaymentIntent({
             amount: 199, // Represents $1.99 in cents
             currency: "usd",
@@ -73,7 +69,7 @@ function SubscribePageContent() {
 
           toast({
               title: 'Payment Intent Created!',
-              description: "Demo successful! Check the console for the client secret. Redirecting...",
+              description: "Demo successful! Redirecting to your dashboard...",
           });
 
           // Redirect on success
@@ -91,8 +87,6 @@ function SubscribePageContent() {
             title: 'Payment Failed',
             description: error.message || 'An unexpected error occurred.',
         });
-        // We don't need to emit a FirestorePermissionError here, as the error
-        // comes from the Cloud Function call itself, not a direct Firestore client operation.
     } finally {
         setIsProcessing(false);
     }
