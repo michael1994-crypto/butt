@@ -87,19 +87,19 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
 
     // After this point, user is authenticated AND has a profile.
-
-    if (userProfile.subscriptionStatus === 'unpaid') {
-      if (pathname !== '/subscribe') {
-        router.push('/subscribe');
+    if (userProfile.subscriptionStatus === 'paid') {
+      if (pathname === '/login' || pathname === '/signup' || pathname === '/subscribe') {
+        router.push('/');
       } else {
         setAuthStatus('finished');
       }
       return;
     }
 
-    if (userProfile.subscriptionStatus === 'paid') {
-      if (pathname === '/login' || pathname === '/signup' || pathname === '/subscribe') {
-        router.push('/');
+    if (userProfile.subscriptionStatus === 'unpaid') {
+      const allowedUnpaidPaths = ['/subscribe', '/code'];
+      if (!allowedUnpaidPaths.includes(pathname)) {
+        router.push('/subscribe');
       } else {
         setAuthStatus('finished');
       }
