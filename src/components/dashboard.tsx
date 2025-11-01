@@ -115,7 +115,7 @@ function useReports() {
       },
       (err: FirestoreError) => {
         const permissionError = new FirestorePermissionError({
-          path: `collection 'reports' for user ${user.uid}`,
+          path: 'reports',
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
