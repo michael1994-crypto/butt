@@ -1,6 +1,7 @@
 {
   "projects": {
-    "Defect Plus": "studio-104454678-c4162"
+    "Defect Plus": "studio-104454678-c4162",
+    "default": "studio-104454678-c4162"
   },
   "targets": {},
   "etags": {}

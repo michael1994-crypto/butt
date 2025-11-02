@@ -138,24 +138,20 @@
         },
         "amount": {
           "type": "number",
-          "description": "Amount of the payment."
+          "description": "Amount of the payment in the smallest currency unit (e.g., cents)."
         },
         "currency": {
           "type": "string",
-          "description": "Currency of the payment (e.g., USD, EUR)."
+          "description": "Currency of the payment (e.g., usd, eur)."
         },
         "paymentDate": {
           "type": "string",
           "description": "Date and time the payment was made.",
           "format": "date-time"
         },
-        "paymentMethod": {
-          "type": "string",
-          "description": "Payment method used (e.g., Credit Card, Debit Card)."
-        },
         "status": {
           "type": "string",
-          "description": "Status of the payment (e.g., requires_payment_method, succeeded, failed)."
+          "description": "Status of the payment (e.g., succeeded, requires_payment_method, failed)."
         }
       },
       "required": [

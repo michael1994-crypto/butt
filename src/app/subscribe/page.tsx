@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@/firebase";
+import { useUser, useAuth } from "@/firebase";
 import {
   Card,
   CardContent,
@@ -9,11 +9,53 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Loader2, CheckCircle } from "lucide-react";
-import { StripeBuyButton } from "@/components/stripe-buy-button";
+import { Loader2, CheckCircle, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
+
 
 function SubscribePageContent() {
   const { isUserLoading, user } = useUser();
+  const auth = useAuth();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const { toast } = useToast();
+  const router = useRouter();
+
+
+  const handleSubscribeClick = async () => {
+    if (!auth.app) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Firebase not initialized.",
+        });
+        return;
+    }
+    setIsProcessing(true);
+    const functions = getFunctions(auth.app);
+    const createStripeCheckoutSession = httpsCallable(functions, 'createStripeCheckoutSession');
+
+    try {
+        const result: any = await createStripeCheckoutSession();
+        if (result.data.url) {
+            router.push(result.data.url);
+        } else {
+            throw new Error("No checkout URL returned from function.");
+        }
+    } catch (error: any) {
+        console.error("Error calling createStripeCheckoutSession:", error);
+        toast({
+            variant: "destructive",
+            title: "Could not start payment",
+            description: error.message || "An unexpected error occurred. Please try again.",
+        });
+        setIsProcessing(false);
+    }
+  };
+
 
   if (isUserLoading) {
     return (
@@ -61,14 +103,14 @@ function SubscribePageContent() {
           </div>
         </CardContent>
         <CardFooter className="flex-col gap-4">
-          <StripeBuyButton
-            buyButtonId="buy_btn_1SOeDo7roDfqfezwRXHt5JTL"
-            publishableKey="pk_test_51SORIM7roDfqfezwQ16lilQRmJtBKY9ZLy4gGnfrhHMAm9An5kcsum4Wof0wJHTJS294683HT6guah7sXcjD3fFd00vZbV8FdL"
-            clientReferenceId={user?.uid}
-            successUrl="/"
-            cancelUrl="/subscribe"
-          />
-  
+            <Button className="w-full" onClick={handleSubscribeClick} disabled={isProcessing}>
+                {isProcessing ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Star className="mr-2 h-4 w-4" />
+                )}
+                {isProcessing ? "Redirecting to Checkout..." : "Unlock Lifetime Access"}
+            </Button>
           <p className="text-center text-xs text-muted-foreground">
             Payments are securely processed by Stripe.
           </p>

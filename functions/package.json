@@ -9,7 +9,7 @@
   "dependencies": {
     "firebase-admin": "^11.11.1",
     "firebase-functions": "^4.9.0",
-    "stripe": "14.15.0"
+    "stripe": "^16.2.0"
   },
   "devDependencies": {
     "@types/node": "^20.5.1",

@@ -7,7 +7,7 @@ import * as functions from "firebase-functions";
 admin.initializeApp();
 
 const stripe = new Stripe(functions.config().stripe.secret, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2024-06-20",
 });
 
 export const createStripeCheckoutSession = onCall(async (data, context) => {
@@ -15,6 +15,11 @@ export const createStripeCheckoutSession = onCall(async (data, context) => {
     throw new HttpsError("unauthenticated", "You must be logged in.");
   }
   
+  const appUrl = functions.config().app.url;
+  if (!appUrl) {
+      throw new HttpsError('internal', 'Application URL is not configured.');
+  }
+
   try {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -31,8 +36,8 @@ export const createStripeCheckoutSession = onCall(async (data, context) => {
           quantity: 1,
         },
       ],
-      success_url: `${functions.config().app.url}/?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${functions.config().app.url}/subscribe`,
+      success_url: `${appUrl}/?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrl}/subscribe`,
       client_reference_id: context.auth.uid,
     });
     return { url: session.url };
