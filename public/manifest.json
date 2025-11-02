@@ -1,11 +1,11 @@
 {
   "name": "Defect Plus",
-  "short_name": "DefectPlus",
+  "short_name": "Defect+",
   "description": "Quickly upload images, document defects, and generate professional PDF reports.",
   "start_url": "/",
-  "display": "standalone",
+  "display": "minimal-ui",
   "background_color": "#ffffff",
-  "theme_color": "#E11D48",
+  "theme_color": "#DB4437",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
