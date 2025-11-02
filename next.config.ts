@@ -1,9 +1,11 @@
 import type {NextConfig} from 'next';
 import withPWAInit from '@ducanh2912/next-pwa';
 
+const isTurbopack = !!process.env.TURBOPACK;
+
 const pwa = withPWAInit({
   dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
+  disable: process.env.NODE_ENV === 'development' || isTurbopack,
   allowedOrigins: ['https://defectplus.com', 'https://9000-firebase-studio-1761645024463.cluster-qxqlf3vb3nbf2r42l5qfoebdry.cloudworkstations.dev'],
 });
 
