@@ -9,5 +9,7 @@ runConfig:
 build:
   # Command to build your app
   command: 'npm run build'
-  # Directory to serve your app from
-  output: '.next'
+
+run:
+  # Command to run your app
+  command: 'npm run start'
