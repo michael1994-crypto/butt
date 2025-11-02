@@ -1,10 +1,13 @@
-'use client';
-
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { AuthGuard } from '@/components/auth-guard';
+import { Providers } from './providers';
+
+export const metadata: Metadata = {
+  title: 'Defect Plus',
+  description: 'Streamline your defect reporting and management.',
+  manifest: '/manifest.json',
+};
 
 export default function RootLayout({
   children,
@@ -20,9 +23,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <FirebaseClientProvider>
-          <AuthGuard>{children}</AuthGuard>
-        </FirebaseClientProvider>
+        <Providers>{children}</Providers>
         <Toaster />
       </body>
     </html>
