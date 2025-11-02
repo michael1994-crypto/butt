@@ -38,3 +38,4 @@ functions/firebase-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 next/cache/
+next/cache/
