@@ -9,6 +9,7 @@ const pwa = withPWAInit({
 
 const nextConfig: NextConfig = {
   /* config options here */
+  distDir: 'next',
   typescript: {
     ignoreBuildErrors: true,
   },

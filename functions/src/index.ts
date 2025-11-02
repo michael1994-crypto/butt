@@ -4,7 +4,7 @@ import { Request, Response } from "express";
 
 // Set up Next.js app for SSR
 const dev = process.env.NODE_ENV !== "production";
-const app = next({ dev, conf: { distDir: ".next" } });
+const app = next({ dev, conf: { distDir: "next" } });
 const handle = app.getRequestHandler();
 
 // Firebase Function to handle SSR requests
